@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="icon" href="https://www.ucbestari.edu.my/wp-content/uploads/2021/02/ucb.png" type="image/x-icon">
-  <title>Semak Dapo Minda</title>
+  <title>Semakan Tempahan Makanan</title>
   <style>
     :root {
       --bg: #f4f7fb; --surface: #fff; --text: #172033; --muted: #667085;
@@ -66,6 +65,45 @@
     .summary-table td.num { font-variant-numeric: tabular-nums; font-weight: 700; }
     .summary-table td.day-total { color: var(--primary); font-weight: 850; background: #f8f9ff; }
     .summary-table tfoot th, .summary-table tfoot td { background: #eef2ff; color: #263f9e; font-weight: 850; border-bottom: 0; }
+    
+    /* Student list table */
+.student-list-table {
+  min-width: 450px;
+}
+
+.student-list-table th,
+.student-list-table td {
+  padding: 13px 18px;
+  border-bottom: 1px solid var(--line);
+}
+
+.student-list-table th {
+  background: #f7f8fc;
+}
+
+.student-list-table th:first-child,
+.student-list-table td:first-child {
+  width: 75px;
+  text-align: center;
+}
+
+.student-list-table th:nth-child(2),
+.student-list-table td:nth-child(2) {
+  text-align: left;
+}
+
+.student-list-table th:last-child,
+.student-list-table td:last-child {
+  text-align: center;
+}
+
+.student-list-table tbody tr:hover {
+  background: #fafbff;
+}
+
+.student-list-table tbody tr:last-child td {
+  border-bottom: 0;
+}
     .weekly-cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-top: 16px; }
     .weekly-card { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
     .weekly-card-label { color: var(--muted); font-size: 12px; font-weight: 750; margin-bottom: 7px; }
@@ -310,27 +348,57 @@ function loadData() {
     }
 
     function renderSlotList(slotKey) {
-      const [dayKey, mealKey] = slotKey.split("_");
-      const people = allRows
-        .filter(row => hasCompleted(row) && isTrue(row[dayKey + mealKey]))
-        .sort((a, b) => getName(a).localeCompare(getName(b), "ms"));
+  const [dayKey, mealKey] = slotKey.split("_");
 
-      const dayLabel = DAYS.find(d => d.key === dayKey)?.label || dayKey;
-      const mealLabel = MEALS.find(m => m.key === mealKey)?.label || mealKey;
-      $("slotResult").innerHTML = `
-        <div class="count-line"><strong>${people.length}</strong> pelajar mengambil tempahan untuk <strong>${dayLabel} ${mealLabel}</strong>.</div>
-        ${people.length ? `<div class="people-list">${people.map(row => {
-          const name = getName(row) || "Nama tidak tersedia";
-          const matric = getMatric(row);
-          const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase();
-          return `<div class="person">
-            <div class="avatar">${escapeHtml(initials || "—")}</div>
-            <div><div class="person-name">${escapeHtml(name)}</div><div class="person-id">${escapeHtml(matric)}</div></div>
-          </div>`;
-        }).join("")}</div>` : `<div class="message">Tiada pelajar memilih slot ini.</div>`}`;
-      $("slotResult").classList.remove("hidden");
-      showMessage($("slotMessage"), "Senarai berjaya dikemaskini.", "success");
-    }
+  const people = allRows
+    .filter(row => hasCompleted(row) && isTrue(row[dayKey + mealKey]))
+    .sort((a, b) => getName(a).localeCompare(getName(b), "ms"));
+
+  const dayLabel = DAYS.find(d => d.key === dayKey)?.label || dayKey;
+  const mealLabel = MEALS.find(m => m.key === mealKey)?.label || mealKey;
+
+  $("slotResult").innerHTML = `
+    <div class="count-line">
+      <strong>${people.length}</strong> pelajar mengambil tempahan untuk
+      <strong>${dayLabel} ${mealLabel}</strong>.
+    </div>
+
+    ${people.length ? `
+      <div class="table-wrap">
+        <table class="summary-table student-list-table">
+          <thead>
+            <tr>
+              <th>No.</th>
+              <th>Nama</th>
+              <th>No. Matrik</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            ${people.map((row, index) => `
+              <tr>
+                <td>${index + 1}</td>
+                <td>${escapeHtml(getName(row) || "Nama tidak tersedia")}</td>
+                <td>${escapeHtml(getMatric(row) || "—")}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+
+        </table>
+      </div>
+    ` : `
+      <div class="message">Tiada pelajar memilih slot ini.</div>
+    `}
+  `;
+
+  $("slotResult").classList.remove("hidden");
+
+  showMessage(
+    $("slotMessage"),
+    "Senarai berjaya dikemaskini.",
+    "success"
+  );
+}
 
     function renderDashboard() {
       const dayTotals = DAYS.map(day => {

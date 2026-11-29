@@ -220,6 +220,39 @@
     .toUpperCase()
     .replace(/[^A-Z0-9]/g, "");
 };
+
+const normalizeName = (value) => {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toUpperCase()
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .replace(/\s+/g, " ");
+};
+
+function matchName(searchValue, studentName) {
+  const search = normalizeName(searchValue);
+  const name = normalizeName(studentName);
+
+  if (!search || !name) return false;
+
+  // Padanan nama penuh
+  if (name === search) return true;
+
+  // Padanan sebahagian nama
+  if (name.includes(search)) return true;
+
+  // Padanan berdasarkan perkataan
+  const searchWords = search.split(" ");
+  const nameWords = name.split(" ");
+
+  const matchedWords = searchWords.filter(word =>
+    nameWords.some(nameWord => nameWord.includes(word))
+  );
+
+  // Semua perkataan carian perlu mempunyai padanan
+  return matchedWords.length === searchWords.length;
+}
     const hasCompleted = row => !row.Stage || String(row.Stage).trim().toUpperCase() === "COMPLETED";
 
     function showMessage(element, text, type = "") {
@@ -465,20 +498,77 @@ function loadData() {
     $("tabSlot").addEventListener("click", () => activateTab("slot"));
     $("tabDashboard").addEventListener("click", () => activateTab("dashboard"));
 
-    $("studentForm").addEventListener("submit", event => {
-      event.preventDefault();
-      const matricInput = $("matricInput").value.trim();
-      const matric = normalizeMatric(matricInput);
-      const row = allRows.find(item =>
-        normalizeMatric(getMatric(item)) === matric && hasCompleted(item)
-      );
-      $("studentResult").classList.add("hidden");
-      if (!matric) return showMessage($("studentMessage"), "Sila masukkan nombor matrik.", "error");
-      if (!row) return showMessage($("studentMessage"), "Rekod tempahan tidak dijumpai. Sila semak nombor matrik anda.", "error");
-      renderStudent(row);
-      showMessage($("studentMessage"), "Rekod tempahan berjaya dijumpai.", "success");
-    });
+    
 
+   $("studentForm").addEventListener("submit", event => {
+  event.preventDefault();
+
+  const searchInput = $("matricInput").value.trim();
+
+  $("studentResult").classList.add("hidden");
+
+  if (!searchInput) {
+    return showMessage(
+      $("studentMessage"),
+      "Sila masukkan nama atau nombor matrik.",
+      "error"
+    );
+  }
+
+  // 1. Carian nombor matrik
+  const matric = normalizeMatric(searchInput);
+
+  let row = allRows.find(item =>
+    normalizeMatric(getMatric(item)) === matric &&
+    hasCompleted(item)
+  );
+
+  // 2. Jika tiada padanan matrik, cari berdasarkan nama
+  if (!row) {
+    const nameMatches = allRows.filter(item =>
+      matchName(searchInput, getName(item)) &&
+      hasCompleted(item)
+    );
+
+    // Kenal pasti pelajar unik berdasarkan nombor matrik
+    const uniqueMatric = [
+      ...new Set(
+        nameMatches.map(item => normalizeMatric(getMatric(item)))
+      )
+    ];
+
+    // Jika terdapat beberapa pelajar sepadan
+    if (uniqueMatric.length > 1) {
+      return showMessage(
+        $("studentMessage"),
+        `Ditemui ${uniqueMatric.length} pelajar yang sepadan. Sila masukkan nama yang lebih lengkap atau gunakan nombor matrik.`,
+        "error"
+      );
+    }
+
+    if (nameMatches.length > 0) {
+      row = nameMatches[0];
+    }
+  }
+
+  // 3. Jika tiada rekod
+  if (!row) {
+    return showMessage(
+      $("studentMessage"),
+      "Rekod tempahan tidak dijumpai. Sila semak nama atau nombor matrik anda.",
+      "error"
+    );
+  }
+
+  // 4. Paparkan maklumat pelajar
+  renderStudent(row);
+
+  showMessage(
+    $("studentMessage"),
+    "Rekod tempahan berjaya dijumpai.",
+    "success"
+  );
+});
     $("slotSearchBtn").addEventListener("click", () => renderSlotList($("slotSelect").value));
 
     async function init() {

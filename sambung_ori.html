@@ -175,7 +175,12 @@
     }[c]));
     const getName = row => row["Name"] ?? row["Nama"] ?? "";
     const getMatric = row => row["Matrik Number"] ?? row["Matrik Submission"] ?? row["Matrik"] ?? "";
-    const normalizeMatric = value => String(value ?? "").replace(/\\s+/g, "").toUpperCase();
+    const normalizeMatric = (value) => {
+  return String(value ?? "")
+    .normalize("NFKC")
+    .toUpperCase()
+    .replace(/[^A-Z0-9]/g, "");
+};
     const hasCompleted = row => !row.Stage || String(row.Stage).trim().toUpperCase() === "COMPLETED";
 
     function showMessage(element, text, type = "") {

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Semakan Tempahan Makanan</title>
+  <style>
+    :root {
+      --bg: #f4f7fb; --surface: #fff; --text: #172033; --muted: #667085;
+      --line: #e7ebf2; --primary: #3157d5; --primary-soft: #eef2ff;
+      --green: #087443; --green-soft: #eaf8f0; --red: #b42318;
+      --shadow: 0 12px 34px rgba(20, 35, 70, .07);
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--bg); color: var(--text); font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    .shell { width: min(1100px, calc(100% - 32px)); margin: 38px auto 60px; }
+    .hero { margin-bottom: 24px; }
+    .eyebrow { color: var(--primary); font-size: 12px; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
+    h1 { margin: 8px 0; font-size: clamp(27px, 4vw, 38px); letter-spacing: -.04em; }
+    .subtitle { color: var(--muted); margin: 0; line-height: 1.6; }
+    .tabs { display: flex; gap: 8px; padding: 6px; background: #e9edf5; border-radius: 14px; width: fit-content; margin: 24px 0 18px; }
+    .tab { border: 0; background: transparent; color: #596579; padding: 11px 16px; border-radius: 10px; font-weight: 700; cursor: pointer; }
+    .tab.active { background: #fff; color: var(--primary); box-shadow: 0 2px 8px rgba(20,35,70,.08); }
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: clamp(18px, 3vw, 28px); box-shadow: var(--shadow); }
+    .panel h2 { margin: 0 0 7px; font-size: 20px; }
+    .hint { color: var(--muted); font-size: 14px; margin: 0 0 20px; line-height: 1.5; }
+    .search-row { display: flex; gap: 10px; max-width: 620px; }
+    input, select { width: 100%; border: 1px solid #d8deea; border-radius: 11px; padding: 13px 14px; font: inherit; color: var(--text); background: #fff; outline: none; }
+    input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(49,87,213,.12); }
+    button.primary { border: 0; border-radius: 11px; padding: 0 20px; background: var(--primary); color: #fff; font-weight: 750; cursor: pointer; white-space: nowrap; }
+    button.primary:hover { filter: brightness(.96); }
+    button:disabled { opacity: .55; cursor: wait; }
+    .student-card { margin-top: 22px; border: 1px solid var(--line); border-radius: 15px; overflow: hidden; }
+    .student-top { padding: 18px; background: #fafbfe; border-bottom: 1px solid var(--line); }
+    .student-name { font-size: 20px; font-weight: 800; margin-bottom: 5px; }
+    .student-id { color: var(--muted); font-size: 13px; font-weight: 650; }
+    .details { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 14px; padding: 18px; }
+    .detail-label { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .07em; font-weight: 800; margin-bottom: 5px; }
+    .detail-value { font-size: 14px; overflow-wrap: anywhere; font-weight: 650; }
+    .section-title { margin: 22px 0 12px; font-size: 15px; font-weight: 800; }
+    .meal-groups { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 10px; }
+    .day-card { border: 1px solid var(--line); border-radius: 13px; padding: 14px; }
+    .day-name { font-weight: 800; margin-bottom: 10px; }
+    .chips { display: flex; flex-wrap: wrap; gap: 7px; }
+    .chip { background: var(--green-soft); color: var(--green); border-radius: 8px; padding: 6px 9px; font-size: 12px; font-weight: 750; }
+    .empty-chip { color: #98a2b3; font-size: 13px; }
+    .slot-controls { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; max-width: 620px; }
+    .count-line { margin: 18px 0 12px; color: var(--muted); font-size: 14px; }
+    .count-line strong { color: var(--text); }
+    .people-list { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 9px; }
+    .person { display: flex; align-items: center; gap: 12px; padding: 13px; border: 1px solid var(--line); border-radius: 12px; min-width: 0; }
+    .avatar { width: 36px; height: 36px; flex: 0 0 36px; border-radius: 11px; display: grid; place-items: center; background: var(--primary-soft); color: var(--primary); font-size: 13px; font-weight: 850; }
+    .person-name { font-size: 14px; font-weight: 750; overflow-wrap: anywhere; }
+    .person-id { color: var(--muted); font-size: 12px; margin-top: 3px; }
+    .message { margin-top: 16px; padding: 13px 15px; border-radius: 11px; background: #f5f7fb; color: var(--muted); font-size: 14px; line-height: 1.5; }
+    .message.error { background: #fff1f0; color: var(--red); }
+    .message.success { background: var(--green-soft); color: var(--green); }
+    .table-wrap { width: 100%; overflow-x: auto; border: 1px solid var(--line); border-radius: 13px; }
+    .summary-table { width: 100%; min-width: 570px; border-collapse: collapse; font-size: 14px; }
+    .summary-table th, .summary-table td { padding: 14px 16px; text-align: center; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    .summary-table thead th { background: #f7f8fc; color: #596579; font-size: 12px; text-transform: uppercase; letter-spacing: .05em; font-weight: 800; }
+    .summary-table th:first-child, .summary-table td:first-child { text-align: left; font-weight: 750; }
+    .summary-table tbody tr:last-child td { border-bottom: 0; }
+    .summary-table tbody tr:hover { background: #fafbff; }
+    .summary-table td.num { font-variant-numeric: tabular-nums; font-weight: 700; }
+    .summary-table td.day-total { color: var(--primary); font-weight: 850; background: #f8f9ff; }
+    .summary-table tfoot th, .summary-table tfoot td { background: #eef2ff; color: #263f9e; font-weight: 850; border-bottom: 0; }
+    .weekly-cards { display: grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap: 10px; margin-top: 16px; }
+    .weekly-card { padding: 15px; border: 1px solid var(--line); border-radius: 13px; background: #fff; }
+    .weekly-card-label { color: var(--muted); font-size: 12px; font-weight: 750; margin-bottom: 7px; }
+    .weekly-card-value { font-size: 23px; font-weight: 850; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+    @media (max-width: 760px) { .weekly-cards { grid-template-columns: repeat(2, minmax(0,1fr)); } }
+    @media (max-width: 420px) { .weekly-cards { grid-template-columns: 1fr 1fr; gap: 8px; } .weekly-card { padding: 12px; } .weekly-card-value { font-size: 20px; } }
+    .hidden { display: none !important; }
+    .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(255,255,255,.5); border-top-color: white; border-radius: 50%; animation: spin .7s linear infinite; vertical-align: -2px; margin-right: 7px; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .footer { color: #98a2b3; font-size: 12px; text-align: center; margin-top: 22px; }
+    @media (max-width: 640px) {
+      .shell { margin-top: 24px; }
+      .tabs { width: 100%; }
+      .tab { flex: 1; padding-inline: 8px; font-size: 13px; }
+      .search-row, .slot-controls { grid-template-columns: 1fr; display: grid; }
+      button.primary { min-height: 46px; }
+      .details, .meal-groups, .people-list { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div class="eyebrow">UCB · Sistem Tempahan Makanan</div>
+      <h1>Semakan Tempahan Makanan</h1>
+      <p class="subtitle">Semak pesanan menggunakan nombor matrik atau lihat senarai pelajar mengikut waktu makan.</p>
+    </header>
+
+    <nav class="tabs" aria-label="Pilihan paparan">
+      <button class="tab active" id="tabStudent" type="button">Semak pesanan saya</button>
+      <button class="tab" id="tabSlot" type="button">Senarai mengikut waktu</button>
+      <button class="tab" id="tabDashboard" type="button">Dashboard jumlah</button>
+    </nav>
+
+    <section class="panel hidden" id="dashboardPanel">
+      <h2>Dashboard jumlah tempahan</h2>
+      <p class="hint">Ringkasan bilangan tempahan bagi setiap waktu makan, jumlah harian dan jumlah keseluruhan sepanjang minggu.</p>
+      <div class="table-wrap">
+        <table class="summary-table">
+          <thead>
+            <tr>
+              <th>Hari</th>
+              <th>Pagi</th>
+              <th>Tengahari</th>
+              <th>Petang</th>
+              <th>Jumlah pelajar</th>
+            </tr>
+          </thead>
+          <tbody id="dashboardBody"></tbody>
+          <tfoot id="dashboardFoot"></tfoot>
+        </table>
+      </div>
+      <div class="weekly-cards" id="weeklyCards"></div>
+    </section>
+
+    <section class="panel" id="studentPanel">
+      <h2>Semak pesanan anda</h2>
+      <p class="hint">Masukkan nombor matrik untuk melihat maklumat dan pilihan makanan yang telah dihantar.</p>
+      <form class="search-row" id="studentForm">
+        <input id="matricInput" type="text" placeholder="Contoh: BIF00238" autocomplete="off" required />
+        <button class="primary" id="studentSearchBtn" type="submit">Semak pesanan</button>
+      </form>
+      <div id="studentMessage" class="message">Masukkan nombor matrik anda untuk bermula.</div>
+      <div id="studentResult" class="hidden"></div>
+    </section>
+
+    <section class="panel hidden" id="slotPanel">
+      <h2>Senarai mengikut waktu makan</h2>
+      <p class="hint">Pilih hari dan waktu makan untuk melihat nama semua pelajar yang memilih slot tersebut.</p>
+      <div class="slot-controls">
+        <select id="slotSelect" aria-label="Pilih waktu makan"></select>
+        <button class="primary" id="slotSearchBtn" type="button">Papar senarai</button>
+      </div>
+      <div id="slotMessage" class="message">Pilih waktu makan untuk melihat senarai.</div>
+      <div id="slotResult" class="hidden"></div>
+    </section>
+
+    <div class="footer">Paparan berdasarkan rekod tempahan yang tersedia dalam sistem.</div>
+  </main>
+
+  <script>
+    // Letakkan URL Web App Apps Script anda di sini.
+    // Contoh: https://script.google.com/macros/s/DEPLOYMENT_ID/exec
+    // API yang digunakan: URL tersebut + ?action=publicData
+    const API_URL = "https://script.google.com/macros/s/AKfycbxbT71vnzfRqzPU4WiDHPgXFfWgScuA1anLE0ubYBRP86M0n7ddUPwXm_onUeUIrJcagA/exec";
+
+    // Data contoh untuk pratonton apabila API_URL masih kosong.
+    // Padam/abaikan data ini selepas URL API sebenar dimasukkan.
+    
+
+    const DAYS = [
+      { key: "Mon", label: "Isnin" }, { key: "Tue", label: "Selasa" },
+      { key: "Wed", label: "Rabu" }, { key: "Thu", label: "Khamis" },
+      { key: "Fri", label: "Jumaat" }, { key: "Sat", label: "Sabtu" },
+      { key: "Sun", label: "Ahad" }
+    ];
+    const MEALS = [
+      { key: "Pagi", label: "Pagi" },
+      { key: "Tengahari", label: "Tengahari" },
+      { key: "Petang", label: "Petang" }
+    ];
+    let allRows = [];
+
+    const $ = (id) => document.getElementById(id);
+    const isTrue = (value) => value === true || String(value).trim().toUpperCase() === "TRUE" || value === 1 || value === "1";
+    const escapeHtml = (value) => String(value ?? "").replace(/[&<>"']/g, c => ({
+      "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+    }[c]));
+    const getName = row => row["Name"] ?? row["Nama"] ?? "";
+    const getMatric = row => row["Matrik Number"] ?? row["Matrik Submission"] ?? row["Matrik"] ?? "";
+    const normalizeMatric = value => String(value ?? "").replace(/\\s+/g, "").toUpperCase();
+    const hasCompleted = row => !row.Stage || String(row.Stage).trim().toUpperCase() === "COMPLETED";
+
+    function showMessage(element, text, type = "") {
+      element.className = "message" + (type ? " " + type : "");
+      element.textContent = text;
+    }
+
+    function normalizeRows(payload) {
+      if (!payload) {
+        throw new Error("API tidak memulangkan sebarang data.");
+      }
+
+      if (payload.success === false) {
+        throw new Error(payload.message || "Google Sheets API memulangkan ralat.");
+      }
+
+      if (Array.isArray(payload)) return payload;
+      if (Array.isArray(payload.data)) return payload.data;
+      if (Array.isArray(payload.rows)) return payload.rows;
+      if (Array.isArray(payload.result)) return payload.result;
+
+      // Struktur sebenar DapoMinda:
+      // { success: true, categories: { AZI: { records: [...] }, ... } }
+      if (payload.categories && typeof payload.categories === "object") {
+        return Object.values(payload.categories).flatMap(category =>
+          Array.isArray(category?.records) ? category.records : []
+        );
+      }
+
+      throw new Error(
+        "Format data API tidak dikenali. Pastikan API memulangkan data atau categories.records."
+      );
+    }
+
+    
+function loadData() {
+  if (!API_URL.trim()) {
+    return Promise.resolve(DEMO_DATA);
+  }
+
+  return new Promise((resolve, reject) => {
+    const callbackName = "mealCallback_" + Date.now();
+    const script = document.createElement("script");
+
+    let finished = false;
+
+    function cleanup() {
+      if (finished) return;
+      finished = true;
+
+      clearTimeout(timeout);
+      delete window[callbackName];
+      script.remove();
+    }
+
+    const timeout = setTimeout(() => {
+      cleanup();
+      reject(new Error("Google Sheets API mengambil masa terlalu lama."));
+    }, 20000);
+
+    window[callbackName] = (payload) => {
+      cleanup();
+
+      try {
+        const rows = normalizeRows(payload);
+        resolve(rows.filter(hasCompleted));
+      } catch (error) {
+        reject(error);
+      }
+    };
+
+    script.onerror = (event) => {
+      console.error("Google Sheets JSONP gagal dimuatkan:", event);
+      console.error("URL API:", script.src);
+      cleanup();
+      reject(new Error(
+        "Gagal memuatkan data Google Sheets. Semak URL Web App, akses deployment dan sokongan JSONP."
+      ));
+    };
+
+    const separator = API_URL.includes("?") ? "&" : "?";
+    script.src =
+      API_URL +
+      separator +
+      "action=publicData&callback=" +
+      encodeURIComponent(callbackName);
+
+    document.body.appendChild(script);
+  });
+}
+
+
+    function renderStudent(row) {
+      const name = getName(row) || "Nama tidak tersedia";
+      const matric = getMatric(row);
+      const detailItems = [
+        ["Nombor matrik", matric],
+        ["Telefon", row.Phone || row["Phone Number"] || "—"],
+        ["Email", row.Email || "—"],
+        ["Nombor invois", row["Invoice Number"] || "—"]
+      ];
+      const dayCards = DAYS.map(day => {
+        const selected = MEALS.filter(meal => isTrue(row[day.key + meal.key]));
+        return `<div class="day-card">
+          <div class="day-name">${day.label}</div>
+          <div class="chips">${selected.length
+            ? selected.map(meal => `<span class="chip">${meal.label}</span>`).join("")
+            : `<span class="empty-chip">Tiada tempahan</span>`}
+          </div>
+        </div>`;
+      }).join("");
+
+      $("studentResult").innerHTML = `
+        <div class="student-card">
+          <div class="student-top">
+            <div class="student-name">${escapeHtml(name)}</div>
+            <div class="student-id">${escapeHtml(matric)}</div>
+          </div>
+          <div class="details">
+            ${detailItems.map(([label, value]) => `<div><div class="detail-label">${label}</div><div class="detail-value">${escapeHtml(value)}</div></div>`).join("")}
+          </div>
+        </div>
+        <div class="section-title">Pilihan makanan mingguan</div>
+        <div class="meal-groups">${dayCards}</div>`;
+      $("studentResult").classList.remove("hidden");
+    }
+
+    function renderSlotList(slotKey) {
+      const [dayKey, mealKey] = slotKey.split("_");
+      const people = allRows
+        .filter(row => hasCompleted(row) && isTrue(row[dayKey + mealKey]))
+        .sort((a, b) => getName(a).localeCompare(getName(b), "ms"));
+
+      const dayLabel = DAYS.find(d => d.key === dayKey)?.label || dayKey;
+      const mealLabel = MEALS.find(m => m.key === mealKey)?.label || mealKey;
+      $("slotResult").innerHTML = `
+        <div class="count-line"><strong>${people.length}</strong> pelajar mengambil tempahan untuk <strong>${dayLabel} ${mealLabel}</strong>.</div>
+        ${people.length ? `<div class="people-list">${people.map(row => {
+          const name = getName(row) || "Nama tidak tersedia";
+          const matric = getMatric(row);
+          const initials = name.trim().split(/\s+/).slice(0,2).map(part => part[0] || "").join("").toUpperCase();
+          return `<div class="person">
+            <div class="avatar">${escapeHtml(initials || "—")}</div>
+            <div><div class="person-name">${escapeHtml(name)}</div><div class="person-id">${escapeHtml(matric)}</div></div>
+          </div>`;
+        }).join("")}</div>` : `<div class="message">Tiada pelajar memilih slot ini.</div>`}`;
+      $("slotResult").classList.remove("hidden");
+      showMessage($("slotMessage"), "Senarai berjaya dikemaskini.", "success");
+    }
+
+    function renderDashboard() {
+      const dayTotals = DAYS.map(day => {
+        const counts = MEALS.map(meal =>
+          allRows.filter(row => hasCompleted(row) && isTrue(row[day.key + meal.key])).length
+        );
+        return { label: day.label, counts, total: counts.reduce((sum, count) => sum + count, 0) };
+      });
+
+      const mealTotals = MEALS.map((meal, index) =>
+        dayTotals.reduce((sum, day) => sum + day.counts[index], 0)
+      );
+      const weeklyTotal = mealTotals.reduce((sum, count) => sum + count, 0);
+
+      $("dashboardBody").innerHTML = dayTotals.map(day => `
+        <tr>
+          <td>${day.label}</td>
+          ${day.counts.map(count => `<td class="num">${count}</td>`).join("")}
+          <td class="num day-total">${day.total}</td>
+        </tr>
+      `).join("");
+
+      $("dashboardFoot").innerHTML = `
+        <tr>
+          <th>Jumlah seminggu</th>
+          ${mealTotals.map(count => `<td>${count}</td>`).join("")}
+          <td>${weeklyTotal}</td>
+        </tr>`;
+
+      const cards = [
+        ["Jumlah semua tempahan", weeklyTotal],
+        ["Makan pagi", mealTotals[0]],
+        ["Makan tengahari", mealTotals[1]],
+        ["Makan petang", mealTotals[2]]
+      ];
+      $("weeklyCards").innerHTML = cards.map(([label, value]) => `
+        <div class="weekly-card">
+          <div class="weekly-card-label">${label}</div>
+          <div class="weekly-card-value">${value}</div>
+        </div>
+      `).join("");
+    }
+
+    function setupSlots() {
+      $("slotSelect").innerHTML = DAYS.flatMap(day =>
+        MEALS.map(meal => `<option value="${day.key}_${meal.key}">${day.label} ${meal.label} (${day.key}${meal.key})</option>`)
+      ).join("");
+      $("slotSelect").value = "Mon_Tengahari";
+    }
+
+    function activateTab(tab) {
+      const tabs = {
+        student: ["tabStudent", "studentPanel"],
+        slot: ["tabSlot", "slotPanel"],
+        dashboard: ["tabDashboard", "dashboardPanel"]
+      };
+      Object.entries(tabs).forEach(([key, [buttonId, panelId]]) => {
+        $(buttonId).classList.toggle("active", key === tab);
+        $(panelId).classList.toggle("hidden", key !== tab);
+      });
+      if (tab === "dashboard") renderDashboard();
+    }
+    $("tabStudent").addEventListener("click", () => activateTab("student"));
+    $("tabSlot").addEventListener("click", () => activateTab("slot"));
+    $("tabDashboard").addEventListener("click", () => activateTab("dashboard"));
+
+    $("studentForm").addEventListener("submit", event => {
+      event.preventDefault();
+      const matricInput = $("matricInput").value.trim();
+      const matric = normalizeMatric(matricInput);
+      const row = allRows.find(item =>
+        normalizeMatric(getMatric(item)) === matric && hasCompleted(item)
+      );
+      $("studentResult").classList.add("hidden");
+      if (!matric) return showMessage($("studentMessage"), "Sila masukkan nombor matrik.", "error");
+      if (!row) return showMessage($("studentMessage"), "Rekod tempahan tidak dijumpai. Sila semak nombor matrik anda.", "error");
+      renderStudent(row);
+      showMessage($("studentMessage"), "Rekod tempahan berjaya dijumpai.", "success");
+    });
+
+    $("slotSearchBtn").addEventListener("click", () => renderSlotList($("slotSelect").value));
+
+    async function init() {
+      setupSlots();
+      $("studentSearchBtn").disabled = true;
+      $("slotSearchBtn").disabled = true;
+      showMessage($("studentMessage"), "Sedang memuatkan data tempahan...");
+      showMessage($("slotMessage"), "Sedang memuatkan data tempahan...");
+      try {
+        allRows = await loadData();
+        $("studentSearchBtn").disabled = false;
+        $("slotSearchBtn").disabled = false;
+        const sourceNote = API_URL.trim() ? `${allRows.length} rekod berjaya dimuatkan.` : "Mod pratonton: data contoh sedang dipaparkan. Masukkan URL API untuk data sebenar.";
+        showMessage($("studentMessage"), sourceNote, API_URL.trim() ? "success" : "");
+        showMessage($("slotMessage"), sourceNote, API_URL.trim() ? "success" : "");
+        renderSlotList("Mon_Tengahari");
+        renderDashboard();
+      } catch (error) {
+        $("studentSearchBtn").disabled = false;
+        $("slotSearchBtn").disabled = false;
+        showMessage($("studentMessage"), error.message || "Ralat semasa memuatkan data.", "error");
+        showMessage($("slotMessage"), error.message || "Ralat semasa memuatkan data.", "error");
+      }
+    }
+    init();
+  </script>
+</body>
+</html>
+
+</body>
+</html>

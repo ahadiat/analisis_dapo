@@ -3,7 +3,25 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Semakan Tempahan Makanan</title>
+   <link rel="icon" href="https://www.ucbestari.edu.my/wp-content/uploads/2021/02/ucb.png" type="image/x-icon">
+  <title>Semakan Dapo Minda</title>
+
+    <!-- 1. jsPDF -->
+<!-- jsPDF -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+
+<!-- AutoTable -->
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+
+<!-- Test -->
+<script>
+  console.log("jsPDF:", window.jspdf);
+  console.log(
+    "AutoTable:",
+    window.jspdf?.jsPDF?.API?.autoTable
+  );
+</script>
+
   <style>
     :root {
       --bg: #f4f7fb; --surface: #fff; --text: #172033; --muted: #667085;
@@ -173,10 +191,21 @@
     <section class="panel hidden" id="slotPanel">
       <h2>Senarai mengikut waktu makan</h2>
       <p class="hint">Pilih hari dan waktu makan untuk melihat nama semua pelajar yang memilih slot tersebut.</p>
-      <div class="slot-controls">
-        <select id="slotSelect" aria-label="Pilih waktu makan"></select>
-        <button class="primary" id="slotSearchBtn" type="button">Papar senarai</button>
-      </div>
+     <div class="slot-controls">
+  <select id="slotSelect" aria-label="Pilih waktu makan"></select>
+  <button class="primary" id="slotSearchBtn" type="button">
+    Papar senarai
+  </button>
+</div>
+
+<button
+  class="primary"
+  id="exportSlotPdfBtn"
+  type="button"
+  style="margin-top: 12px; min-height: 44px;"
+>
+  ↓ Jana PDF Senarai Pelajar
+</button>
       <div id="slotMessage" class="message">Pilih waktu makan untuk melihat senarai.</div>
       <div id="slotResult" class="hidden"></div>
     </section>
@@ -184,7 +213,30 @@
     <div class="footer">Paparan berdasarkan rekod tempahan yang tersedia dalam sistem.</div>
   </main>
 
-  <script>
+ 
+ 
+
+  <!-- 1. jsPDF -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.2/jspdf.umd.min.js"></script>
+
+<!-- 2. AutoTable -->
+<script
+  src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.4/jspdf.plugin.autotable.min.js"
+  onerror="console.error('AutoTable gagal dimuatkan')">
+</script>
+
+<!-- 3. Semakan library -->
+<script>
+  console.log("jsPDF:", window.jspdf);
+  console.log(
+    "AutoTable:",
+    window.jspdf?.jsPDF?.API?.autoTable
+  );
+</script>
+
+ 
+ 
+ <script>
     // Letakkan URL Web App Apps Script anda di sini.
     // Contoh: https://script.google.com/macros/s/DEPLOYMENT_ID/exec
     // API yang digunakan: URL tersebut + ?action=publicData
@@ -206,6 +258,9 @@
       { key: "Petang", label: "Petang" }
     ];
     let allRows = [];
+
+    let currentSlotPeople = [];
+let currentSlotKey = "Mon_Tengahari";
 
     const $ = (id) => document.getElementById(id);
     const isTrue = (value) => value === true || String(value).trim().toUpperCase() === "TRUE" || value === 1 || value === "1";
@@ -383,9 +438,18 @@ function loadData() {
     function renderSlotList(slotKey) {
   const [dayKey, mealKey] = slotKey.split("_");
 
-  const people = allRows
-    .filter(row => hasCompleted(row) && isTrue(row[dayKey + mealKey]))
-    .sort((a, b) => getName(a).localeCompare(getName(b), "ms"));
+  currentSlotPeople = allRows
+  .filter(row =>
+    hasCompleted(row) &&
+    isTrue(row[dayKey + mealKey])
+  )
+  .sort((a, b) =>
+    getName(a).localeCompare(getName(b), "ms")
+  );
+
+currentSlotKey = slotKey;
+
+const people = currentSlotPeople;
 
   const dayLabel = DAYS.find(d => d.key === dayKey)?.label || dayKey;
   const mealLabel = MEALS.find(m => m.key === mealKey)?.label || mealKey;
@@ -432,6 +496,153 @@ function loadData() {
     "success"
   );
 }
+
+
+
+function exportSlotPDF() {
+  if (!currentSlotPeople.length) {
+    alert("Tiada pelajar dalam senarai untuk dijana sebagai PDF.");
+    return;
+  }
+
+  // Semak jsPDF
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert("jsPDF tidak berjaya dimuatkan.");
+    return;
+  }
+
+  const { jsPDF } = window.jspdf;
+
+  // Semak AutoTable
+  if (typeof jsPDF.API.autoTable !== "function") {
+    alert("Plugin AutoTable tidak berjaya dimuatkan.");
+    return;
+  }
+
+  const doc = new jsPDF({
+    orientation: "portrait",
+    unit: "mm",
+    format: "a4"
+  });
+
+  const [dayKey, mealKey] = currentSlotKey.split("_");
+
+  const dayLabel =
+    DAYS.find(d => d.key === dayKey)?.label || dayKey;
+
+  const mealLabel =
+    MEALS.find(m => m.key === mealKey)?.label || mealKey;
+
+  // Tajuk
+  doc.setFont("helvetica", "bold");
+  doc.setFontSize(16);
+
+  doc.text("DAPO MINDA", 105, 18, {
+    align: "center"
+  });
+
+  doc.setFontSize(12);
+
+  doc.text("SENARAI PENGAMBILAN MAKANAN", 105, 26, {
+    align: "center"
+  });
+
+  // Maklumat
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(11);
+
+  doc.text(`Hari: ${dayLabel}`, 14, 38);
+  doc.text(`Waktu makan: ${mealLabel}`, 14, 45);
+
+  doc.text(
+    `Jumlah pelajar: ${currentSlotPeople.length}`,
+    14,
+    52
+  );
+
+  // Data jadual
+  const tableRows = currentSlotPeople.map((person, index) => [
+    index + 1,
+    getName(person) || "Nama tidak tersedia",
+    getMatric(person) || "-",
+    ""
+  ]);
+
+  // Jana jadual
+  doc.autoTable({
+    startY: 60,
+
+    head: [[
+      "No.",
+      "Nama",
+      "Matrik",
+      "Catatan / Pengambilan"
+    ]],
+
+    body: tableRows,
+
+    theme: "grid",
+
+    styles: {
+      font: "helvetica",
+      fontSize: 10,
+      cellPadding: 3,
+      minCellHeight: 13,
+      valign: "middle",
+      lineColor: [190, 190, 190],
+      lineWidth: 0.2
+    },
+
+    headStyles: {
+      fillColor: [49, 87, 213],
+      textColor: [255, 255, 255],
+      fontStyle: "bold",
+      halign: "center"
+    },
+
+    columnStyles: {
+      0: {
+        cellWidth: 13,
+        halign: "center"
+      },
+      1: {
+        cellWidth: 76
+      },
+      2: {
+        cellWidth: 38,
+        halign: "center"
+      },
+      3: {
+        cellWidth: 55
+      }
+    },
+
+    margin: {
+      left: 14,
+      right: 14,
+      bottom: 20
+    },
+
+    didDrawPage: function () {
+      doc.setFontSize(8);
+      doc.setFont("helvetica", "normal");
+
+      doc.text(
+        `Dapo Minda | Halaman ${doc.internal.getNumberOfPages()}`,
+        105,
+        287,
+        { align: "center" }
+      );
+    }
+  });
+
+  const fileName =
+    `DapoMinda_${dayLabel}_${mealLabel}.pdf`
+      .replace(/\s+/g, "_");
+
+  doc.save(fileName);
+}
+
 
     function renderDashboard() {
       const dayTotals = DAYS.map(day => {
@@ -570,6 +781,7 @@ function loadData() {
   );
 });
     $("slotSearchBtn").addEventListener("click", () => renderSlotList($("slotSelect").value));
+    $("exportSlotPdfBtn").addEventListener("click", exportSlotPDF);
 
     async function init() {
       setupSlots();

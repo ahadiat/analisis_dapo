@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Compare order amounts extracted from OCR with copied bank statement amounts.">
+  <title>Order Amount Matcher</title>
+<style>
+    @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap');
+:root{--ink:#17231f;--muted:#718078;--line:#e5ebe7;--green:#167653;--green-bg:#eaf6f0;--red:#b84b4b;--red-bg:#fff0ef;--bg:#f5f8f6;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'DM Sans',sans-serif}.app{max-width:1120px;margin:0 auto;padding:48px 24px 28px}.hero{margin:0 0 30px}.eyebrow{font-size:11px;letter-spacing:1.8px;font-weight:700;color:var(--green);margin-bottom:12px}.hero h1{font:800 clamp(32px,5vw,48px) 'Manrope',sans-serif;letter-spacing:-1.8px;margin:0 0 10px}.hero p{color:var(--muted);max-width:680px;line-height:1.7;margin:0}.panel{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:24px;box-shadow:0 8px 28px #243b2d08}.section-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:22px}.section-heading>div{display:flex;align-items:center;gap:12px}.section-heading h2{font:700 20px 'Manrope',sans-serif;margin:0}.step{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:var(--green-bg);color:var(--green);font-size:12px;font-weight:700}.input-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}.field{display:flex;flex-direction:column;gap:8px;font-weight:700;font-size:14px}.field small{font-weight:400;color:var(--muted);line-height:1.5;min-height:42px}.field textarea{width:100%;resize:vertical;min-height:190px;border:1px solid var(--line);border-radius:12px;padding:14px;font:13px/1.7 'DM Sans',sans-serif;color:var(--ink);outline:none;background:#fcfdfc}.field textarea:focus{border-color:#60a98a;box-shadow:0 0 0 3px #16765314}.controls{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:20px}.check{display:flex;align-items:center;gap:9px;font-size:13px;color:var(--muted)}input[type=checkbox]{accent-color:var(--green);width:16px;height:16px}.button{border:0;border-radius:10px;padding:11px 16px;font:600 13px 'DM Sans',sans-serif;cursor:pointer;transition:.15s}.button:hover{transform:translateY(-1px)}.button-primary{background:var(--green);color:white;padding:13px 20px}.button-primary span{font-size:17px;margin-left:10px}.button-light{background:#f0f5f2;color:#3f5d4e}.privacy-note{font-size:11px;color:var(--muted);margin:18px 0 0}.privacy-note span{margin-right:5px}.results{margin-top:34px}.result-heading{margin-bottom:18px}.warning{padding:12px 15px;background:#fff8e8;border:1px solid #f2dfae;border-radius:10px;color:#765b1d;font-size:12px;line-height:1.6;margin-bottom:16px}.summary-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:16px}.stat{background:white;border:1px solid var(--line);border-radius:15px;padding:18px}.stat span{display:block;color:var(--muted);font-size:12px}.stat strong{display:block;font:800 29px 'Manrope',sans-serif;margin:8px 0 3px}.stat small{font-size:11px;color:var(--muted)}.stat-good strong{color:var(--green)}.stat-bad strong{color:var(--red)}.breakdown-panel{padding:22px;margin-bottom:16px}.compact{margin-bottom:14px}.compact h3,.panel h3{font:700 15px 'Manrope',sans-serif;margin:0}.muted{font-size:11px;color:var(--muted)}.table-wrap{overflow-x:auto}table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:12px}th{text-align:left;color:var(--muted);font-weight:600;background:#f8faf9}th,td{padding:12px 13px;border-bottom:1px solid var(--line)}td:first-child{font-weight:700}.pill{display:inline-block;padding:5px 8px;border-radius:20px;font-size:10px;font-weight:700}.pill.good{background:var(--green-bg);color:var(--green)}.pill.bad{background:var(--red-bg);color:var(--red)}.two-panels{display:grid;grid-template-columns:1fr 1fr;gap:16px}.list-panel p{margin:6px 0 14px}.amount-list{display:flex;flex-wrap:wrap;gap:7px;min-height:28px}.amount-chip{background:var(--red-bg);color:var(--red);border-radius:8px;padding:7px 9px;font-size:12px;font-weight:700}.empty{color:var(--green);font-size:12px}.sequence-panel{margin-top:16px}.sequence-panel p{line-height:1.6}.sequence-status{font-size:13px;font-weight:700;margin-top:12px}footer{text-align:center;color:#9aa69f;font-size:11px;padding:30px 0 0}
+@media(max-width:720px){.app{padding:30px 15px}.input-grid,.two-panels{grid-template-columns:1fr}.summary-grid{grid-template-columns:1fr 1fr}.section-heading{align-items:flex-start}.controls{align-items:flex-start;flex-direction:column}.controls .button{width:100%}.field small{min-height:0}.panel{padding:18px}.result-heading{align-items:center}}
+
+</style>
+
+</head>
+<body>
+  <main class="app">
+    <header class="hero">
+      <div class="eyebrow">PAYMENT RECONCILIATION TOOL</div>
+      <h1>Order Amount Matcher</h1>
+      <p>Compare amounts from your bank statement with amounts extracted by OCR. Find matched, missing and extra payments in seconds.</p>
+    </header>
+
+    <section class="panel input-panel">
+      <div class="section-heading">
+        <div><span class="step">01</span><h2>Paste your data</h2></div>
+        <button id="loadSample" class="button button-light" type="button">Load example data</button>
+      </div>
+      <div class="input-grid">
+        <label class="field">
+          <span>Bank statement amounts</span>
+          <small>Paste the copied text as one continuous string. Single digits are individual amounts; put every amount with 2+ digits in brackets, e.g. (14) or RM(14).</small>
+          <textarea id="bankInput" rows="8" placeholder="Paste bank statement data here..."></textarea>
+        </label>
+        <label class="field">
+          <span>OCR extracted amounts</span>
+          <small>Paste OCR output as one continuous string or vertically. Use brackets for every amount with 2+ digits, e.g. (14).</small>
+          <textarea id="ocrInput" rows="8" placeholder="Paste OCR amounts here..."></textarea>
+        </label>
+      </div>
+      <div class="controls">
+        <label class="check"><input type="checkbox" id="strictOrder"> Also compare in sequence</label>
+        <button id="compareBtn" class="button button-primary" type="button">Compare amounts <span>→</span></button>
+      </div>
+      <p class="privacy-note"><span>🔒</span> Processing happens in this browser. Your pasted data is not uploaded to a server.</p>
+    </section>
+
+    <section id="results" class="results" hidden>
+      <div class="section-heading result-heading">
+        <div><span class="step">02</span><h2>Reconciliation results</h2></div>
+        <button id="exportBtn" class="button button-light" type="button">Export CSV ↓</button>
+      </div>
+      <div id="warning" class="warning" hidden></div>
+      <div class="summary-grid">
+        <article class="stat"><span>Bank entries</span><strong id="bankCount">0</strong><small id="bankTotal">RM0.00 total</small></article>
+        <article class="stat"><span>OCR entries</span><strong id="ocrCount">0</strong><small id="ocrTotal">RM0.00 total</small></article>
+        <article class="stat stat-good"><span>Matched</span><strong id="matchedCount">0</strong><small>Same amount and quantity</small></article>
+        <article class="stat stat-bad"><span>Unmatched</span><strong id="unmatchedCount">0</strong><small>Missing or extra entries</small></article>
+      </div>
+      <div class="panel breakdown-panel">
+        <div class="section-heading compact"><h3>Amount-by-amount breakdown</h3><span class="muted">Grouped by amount (RM)</span></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Amount</th><th>Bank</th><th>OCR</th><th>Matched</th><th>Bank only</th><th>OCR only</th><th>Result</th></tr></thead>
+            <tbody id="breakdownBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="two-panels">
+        <div class="panel list-panel">
+          <h3>Missing from OCR</h3><p class="muted">Present in bank data, but not found in OCR.</p>
+          <div id="bankOnly" class="amount-list"></div>
+        </div>
+        <div class="panel list-panel">
+          <h3>Not found in bank</h3><p class="muted">Present in OCR, but not found in bank data.</p>
+          <div id="ocrOnly" class="amount-list"></div>
+        </div>
+      </div>
+      <div id="sequencePanel" class="panel sequence-panel" hidden>
+        <h3>Sequence comparison</h3>
+        <p class="muted">Checks whether the two lists appear in the same order. Quantity matching above does not depend on sequence.</p>
+        <div id="sequenceResult"></div>
+      </div>
+    </section>
+    <footer>Order Amount Matcher · Client-side reconciliation</footer>
+  </main>
+  <script>
+    const $ = (id) => document.getElementById(id);
+const sampleBank = "477276474674445475757775RM4M14RM5RM5RM7RM7RM7RM7RM7M14RM4757553747573777757773657737475777545657765547.5.5.7.5.7.5.5.7.7.7.M2M7M714M3M7M7M5M7M5M5M5M4M7M4M7M5M7M7M3";
+const sampleOCR = `4
+7
+7
+2
+7
+6
+4
+7
+4
+6
+4
+4
+4
+5
+4
+7
+7
+7
+5
+7
+7
+7
+5
+5
+4
+5
+5
+14
+7
+7
+7
+7
+7
+14
+4
+7
+5
+7
+5
+5
+3
+7
+4
+7
+5
+7
+3
+7
+7
+7
+5
+7
+7
+7
+3
+6
+5
+7
+7
+3
+7
+4
+7
+5
+7
+7
+7
+4
+5
+6
+7
+5
+7
+5
+6
+5
+4
+7
+5
+7
+5
+5
+7
+7
+5
+5
+7
+7
+7
+7
+2
+14
+7
+3
+7
+5
+7
+5
+7
+5
+5
+4
+7
+4
+7
+5
+7
+7
+3
+4`;
+
+function normalizeAmount(value) {
+  const n = Number(String(value).replace(/,/g, ""));
+  return Number.isFinite(n) && n >= 0 ? Math.round(n * 100) / 100 : null;
+}
+function keyAmount(n) { return n.toFixed(2); }
+
+// Both inputs use the same grammar:
+// - Every unbracketed digit is one single-digit amount.
+// - A multi-digit amount must be bracketed: (14), RM(14), M(14).
+// - Bracketed decimals are supported: (7.50).
+// - RM/M labels and separators are ignored.
+function parseAmounts(raw) {
+  let text = String(raw || "");
+  const values = [];
+  const bracketed = /\(\s*(\d+(?:\.\d{1,2})?)\s*\)/g;
+  let match;
+  const spans = [];
+  while ((match = bracketed.exec(text)) !== null) {
+    const n = normalizeAmount(match[1]);
+    if (n !== null) values.push(n);
+    spans.push([match.index, bracketed.lastIndex]);
+  }
+
+  // Remove bracketed values first, so their digits are not counted again.
+  const chars = text.split("");
+  spans.forEach(([start, end]) => {
+    for (let i = start; i < end; i++) chars[i] = " ";
+  });
+
+  // Remaining unbracketed digits are each treated as one amount.
+  // Decimal points, RM/M labels, spaces and other separators are ignored.
+  for (const char of chars.join("")) {
+    if (/\d/.test(char)) values.push(Number(char));
+  }
+  return values;
+}
+function parseOCR(raw) { return parseAmounts(raw); }
+function parseBank(raw) { return parseAmounts(raw); }
+
+function countMap(values) {
+  const map = new Map();
+  values.forEach(v => map.set(keyAmount(v), (map.get(keyAmount(v)) || 0) + 1));
+  return map;
+}
+function money(n) { return "RM" + n.toFixed(2); }
+function sum(values) { return values.reduce((a,b) => a+b, 0); }
+function listDiff(values, otherMap) {
+  const remaining = new Map(otherMap);
+  const diff = [];
+  values.forEach(v => {
+    const k = keyAmount(v), count = remaining.get(k) || 0;
+    if (count > 0) remaining.set(k, count - 1);
+    else diff.push(v);
+  });
+  return diff;
+}
+function renderChips(id, values) {
+  const el = $(id);
+  if (!values.length) { el.innerHTML = '<span class="empty">None — all accounted for.</span>'; return; }
+  const counts = countMap(values);
+  el.innerHTML = [...counts.entries()].sort((a,b)=>Number(a[0])-Number(b[0]))
+    .map(([amount,count]) => `<span class="amount-chip">${money(Number(amount))} × ${count}</span>`).join("");
+}
+function compare() {
+  const bankRaw = $("bankInput").value.trim(), ocrRaw = $("ocrInput").value.trim();
+  if (!bankRaw || !ocrRaw) { alert("Please paste both bank statement data and OCR amounts."); return; }
+  const bank = parseBank(bankRaw), ocr = parseOCR(ocrRaw);
+  if (!bank.length || !ocr.length) { alert("No amounts could be read. Check the pasted data format."); return; }
+
+  const bm = countMap(bank), om = countMap(ocr);
+  const keys = [...new Set([...bm.keys(), ...om.keys()])].sort((a,b)=>Number(a)-Number(b));
+  let matched = 0, bankOnlyTotal = 0, ocrOnlyTotal = 0;
+  const rows = keys.map(k => {
+    const b = bm.get(k)||0, o = om.get(k)||0, m = Math.min(b,o), bo = Math.max(0,b-o), oo = Math.max(0,o-b);
+    matched += m; bankOnlyTotal += bo; ocrOnlyTotal += oo;
+    return {amount:Number(k),b,o,m,bo,oo};
+  });
+  const bankOnly = listDiff(bank, om), ocrOnly = listDiff(ocr, bm);
+  $("bankCount").textContent = bank.length;
+  $("ocrCount").textContent = ocr.length;
+  $("matchedCount").textContent = matched;
+  $("unmatchedCount").textContent = bankOnly.length + ocrOnly.length;
+  $("bankTotal").textContent = money(sum(bank)) + " total";
+  $("ocrTotal").textContent = money(sum(ocr)) + " total";
+  $("breakdownBody").innerHTML = rows.map(r => `<tr>
+    <td>${money(r.amount)}</td><td>${r.b}</td><td>${r.o}</td><td>${r.m}</td><td>${r.bo}</td><td>${r.oo}</td>
+    <td><span class="pill ${r.bo||r.oo?'bad':'good'}">${r.bo||r.oo?'Check':'Matched'}</span></td></tr>`).join("");
+  renderChips("bankOnly", bankOnly);
+  renderChips("ocrOnly", ocrOnly);
+
+  const warning = $("warning");
+  warning.hidden = false;
+  warning.textContent = "Parsing rule: every unbracketed digit is counted as an individual amount. Any amount with 2 or more digits must be enclosed in brackets, e.g. (14), RM(14), M(14). Bracketed decimals such as (7.50) are also supported. The same rule applies to bank and OCR input."
+
+  $("sequencePanel").hidden = !$("strictOrder").checked;
+  if ($("strictOrder").checked) {
+    const same = bank.length === ocr.length && bank.every((v,i)=>keyAmount(v)===keyAmount(ocr[i]));
+    const firstMismatch = bank.findIndex((v,i)=>keyAmount(v)!==keyAmount(ocr[i]));
+    $("sequenceResult").innerHTML = same
+      ? '<div class="sequence-status" style="color:#167653">✓ Exact same sequence.</div>'
+      : `<div class="sequence-status" style="color:#b84b4b">Sequence differs${firstMismatch>=0?` at entry ${firstMismatch+1}`:" (different number of entries)"}.</div><div class="muted">This does not necessarily mean the totals are wrong; the bank and OCR lists may be in a different order.</div>`;
+  }
+  $("results").hidden = false;
+  $("results").scrollIntoView({behavior:"smooth",block:"start"});
+  window.lastRows = rows;
+}
+$("compareBtn").addEventListener("click", compare);
+$("loadSample").addEventListener("click", () => {
+  $("bankInput").value = sampleBank; $("ocrInput").value = sampleOCR;
+});
+$("exportBtn").addEventListener("click", () => {
+  if (!window.lastRows) return;
+  const rows = [["Amount (RM)","Bank count","OCR count","Matched","Bank only","OCR only","Result"],
+    ...window.lastRows.map(r=>[r.amount.toFixed(2),r.b,r.o,r.m,r.bo,r.oo,r.bo||r.oo?"Check":"Matched"])];
+  const csv = rows.map(row=>row.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(",")).join("\r\n");
+  const blob = new Blob([csv],{type:"text/csv;charset=utf-8;"});
+  const url = URL.createObjectURL(blob), a = document.createElement("a");
+  a.href=url; a.download="amount-reconciliation.csv"; a.click(); URL.revokeObjectURL(url);
+});
+
+  </script>
+</body>
+</html>

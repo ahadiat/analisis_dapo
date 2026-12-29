@@ -1,0 +1,3326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bank Statement &amp; Student Submission Matcher</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --text-muted: #64748b;
+
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --primary-border: #bfdbfe;
+
+      --matched-bg: #ecfdf5;
+      --matched-bg-hover: #d1fae5;
+      --matched-border: #6ee7b7;
+      --matched-text: #065f46;
+      --matched-accent: #10b981;
+
+      --uncertain-bg: #fffbeb;
+      --uncertain-bg-hover: #fef3c7;
+      --uncertain-border: #fcd34d;
+      --uncertain-text: #92400e;
+      --uncertain-accent: #f59e0b;
+
+      --unmatched-bg: #ffffff;
+      --unmatched-bg-hover: #f8fafc;
+      --unmatched-badge-bg: #f1f5f9;
+      --unmatched-badge-text: #475569;
+
+      --danger: #dc2626;
+      --danger-soft: #fef2f2;
+      --danger-border: #fecaca;
+
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.05);
+      --shadow-md: 0 4px 12px rgba(15, 23, 42, 0.08);
+      --shadow-lg: 0 20px 45px rgba(15, 23, 42, 0.16);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Inter", Helvetica, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Header */
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .topbar-inner {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #2563eb, #0f766e);
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.25);
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 1.125rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: var(--radius-sm);
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.08s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: var(--surface-subtle);
+      border-color: #94a3b8;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(1px);
+    }
+
+    .btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-success {
+      background: #059669;
+      border-color: #059669;
+      color: #fff;
+    }
+
+    .btn-success:hover:not(:disabled) {
+      background: #047857;
+      border-color: #047857;
+    }
+
+    .btn-danger-ghost {
+      background: transparent;
+      border-color: transparent;
+      color: var(--danger);
+      padding: 4px 8px;
+    }
+
+    .btn-danger-ghost:hover:not(:disabled) {
+      background: var(--danger-soft);
+      border-color: var(--danger-border);
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 0.76rem;
+      border-radius: 6px;
+    }
+
+    .btn-xs {
+      padding: 3px 7px;
+      font-size: 0.72rem;
+      border-radius: 5px;
+    }
+
+    /* Main Container */
+    .container {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 18px 20px 96px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+
+    /* Summary Dashboard */
+    .summary-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .stat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .stat-card::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      width: 4px;
+      background: #cbd5e1;
+    }
+
+    .stat-card.stat-bank::before { background: #2563eb; }
+    .stat-card.stat-students::before { background: #6366f1; }
+    .stat-card.stat-matched::before { background: var(--matched-accent); }
+    .stat-card.stat-unmatched-bank::before { background: #f97316; }
+    .stat-card.stat-unmatched-student::before { background: #f43f5e; }
+    .stat-card.stat-amount::before { background: #0f766e; }
+
+    .stat-label {
+      font-size: 0.73rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+    }
+
+    .stat-value {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .stat-card.stat-matched .stat-value { color: #047857; }
+    .stat-card.stat-amount .stat-value { color: #0f766e; font-size: 1.32rem; }
+
+    .stat-sub {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+    }
+
+    /* Upload Section */
+    .upload-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+
+    .upload-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .upload-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .upload-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+    }
+
+    .upload-badge {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+    }
+
+    .upload-badge.loaded {
+      background: var(--matched-bg);
+      color: var(--matched-text);
+      border-color: var(--matched-border);
+    }
+
+    .dropzone {
+      border: 2px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 16px 14px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      background: var(--surface-subtle);
+      cursor: pointer;
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .dropzone:hover, .dropzone.dragover {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+    }
+
+    .dropzone-icon {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .dropzone-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .dropzone-text strong {
+      display: block;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .dropzone-text span {
+      display: block;
+      font-size: 0.76rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dropzone input[type="file"] {
+      display: none;
+    }
+
+    .mapping-bar {
+      display: none;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding-top: 4px;
+      font-size: 0.74rem;
+      color: var(--text-secondary);
+    }
+
+    .mapping-bar.visible {
+      display: flex;
+    }
+
+    .col-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 0.72rem;
+    }
+
+    .col-chip strong {
+      color: var(--text);
+    }
+
+    /* Controls Toolbar */
+    .toolbar {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 12px 16px;
+      box-shadow: var(--shadow-sm);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .toolbar-left, .toolbar-right {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .toggle-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 0.82rem;
+      color: var(--text-secondary);
+      cursor: pointer;
+      user-select: none;
+      font-weight: 500;
+    }
+
+    .toggle-label input[type="checkbox"] {
+      width: 15px;
+      height: 15px;
+      accent-color: var(--primary);
+      cursor: pointer;
+    }
+
+    .legend {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.76rem;
+      color: var(--text-secondary);
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .legend-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 3px;
+      border: 1px solid transparent;
+    }
+
+    .legend-dot.green { background: #a7f3d0; border-color: #10b981; }
+    .legend-dot.yellow { background: #fde68a; border-color: #f59e0b; }
+    .legend-dot.gray { background: #f1f5f9; border-color: #cbd5e1; }
+
+    /* Tables Layout */
+    .tables-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+
+    .tables-grid.stacked {
+      grid-template-columns: 1fr;
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-sm);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .panel-header {
+      padding: 13px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      background: var(--surface);
+    }
+
+    .panel-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .panel-title-row h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .count-pill {
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      color: var(--text-secondary);
+    }
+
+    .panel-controls {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 160px;
+      padding: 6px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .filter-pills {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .filter-pill {
+      border: 1px solid var(--border);
+      background: var(--surface-subtle);
+      color: var(--text-secondary);
+      font-size: 0.72rem;
+      font-weight: 600;
+      padding: 4px 8px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+    }
+
+    .filter-pill:hover {
+      background: #e2e8f0;
+    }
+
+    .filter-pill.active {
+      background: var(--text);
+      color: #fff;
+      border-color: var(--text);
+    }
+
+    .filter-pill.active.matched {
+      background: #059669;
+      border-color: #059669;
+    }
+
+    .filter-pill.active.uncertain {
+      background: #d97706;
+      border-color: #d97706;
+    }
+
+    /* Data Table */
+    .table-wrap {
+      overflow-x: auto;
+      max-height: 620px;
+      overflow-y: auto;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.8rem;
+      text-align: left;
+    }
+
+    thead th {
+      position: sticky;
+      top: 0;
+      z-index: 5;
+      background: #f8fafc;
+      color: var(--text-secondary);
+      font-weight: 700;
+      font-size: 0.71rem;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border-strong);
+      white-space: nowrap;
+    }
+
+    tbody td {
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tbody tr {
+      background: var(--unmatched-bg);
+      transition: background 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    tbody tr:hover {
+      background: var(--unmatched-bg-hover);
+    }
+
+    tbody tr.row-matched {
+      background: var(--matched-bg);
+    }
+
+    tbody tr.row-matched:hover, tbody tr.row-matched.pair-hover {
+      background: var(--matched-bg-hover);
+      box-shadow: inset 3px 0 0 var(--matched-accent);
+    }
+
+    tbody tr.row-uncertain {
+      background: var(--uncertain-bg);
+    }
+
+    tbody tr.row-uncertain:hover {
+      background: var(--uncertain-bg-hover);
+      box-shadow: inset 3px 0 0 var(--uncertain-accent);
+    }
+
+    tbody tr.row-selected-unmatched {
+      background: var(--primary-soft);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    .cb-cell {
+      width: 34px;
+      text-align: center;
+    }
+
+    .cb-cell input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      cursor: pointer;
+      accent-color: #059669;
+      margin-top: 2px;
+    }
+
+    tr.row-selected-unmatched .cb-cell input[type="checkbox"] {
+      accent-color: var(--primary);
+    }
+
+    .num-cell {
+      width: 36px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.76rem;
+    }
+
+    .amount-cell {
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      color: #0f172a;
+    }
+
+    .date-cell {
+      white-space: nowrap;
+      color: var(--text-secondary);
+      font-size: 0.76rem;
+    }
+
+    .ref-cell {
+      color: var(--text-muted);
+      font-size: 0.73rem;
+      max-width: 160px;
+      word-break: break-word;
+    }
+
+    .name-display {
+      display: flex;
+      align-items: flex-start;
+      gap: 5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .name-edit-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 1px 4px;
+      border-radius: 4px;
+      flex-shrink: 0;
+      opacity: 0.65;
+    }
+
+    .name-edit-btn:hover {
+      opacity: 1;
+      background: rgba(15, 23, 42, 0.08);
+      color: var(--primary);
+    }
+
+    .inline-edit-wrap {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .inline-edit-input {
+      width: 100%;
+      min-width: 140px;
+      padding: 4px 6px;
+      border: 1px solid var(--primary);
+      border-radius: 5px;
+      font-size: 0.79rem;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .row-meta {
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .status-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 0.68rem;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      letter-spacing: 0.02em;
+      white-space: nowrap;
+    }
+
+    .status-badge.matched {
+      background: #d1fae5;
+      color: #065f46;
+      border: 1px solid #6ee7b7;
+    }
+
+    .status-badge.uncertain {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #fcd34d;
+    }
+
+    .status-badge.unmatched {
+      background: var(--unmatched-badge-bg);
+      color: var(--unmatched-badge-text);
+      border: 1px solid #cbd5e1;
+    }
+
+    .match-partner-text {
+      font-size: 0.72rem;
+      color: #065f46;
+      font-weight: 600;
+    }
+
+    .suggest-text {
+      font-size: 0.71rem;
+      color: #92400e;
+    }
+
+    .empty-state {
+      padding: 40px 20px;
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    .empty-state strong {
+      display: block;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      font-size: 0.92rem;
+    }
+
+    /* Row Count Badge for multi-row transactions */
+    .multirow-tag {
+      display: inline-block;
+      font-size: 0.65rem;
+      font-weight: 600;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: #e0e7ff;
+      color: #3730a3;
+      margin-left: 4px;
+      vertical-align: middle;
+    }
+
+    /* Floating Pair Action Bar */
+    .pair-bar {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%) translateY(120px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 18px;
+      border-radius: 999px;
+      box-shadow: var(--shadow-lg);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      z-index: 40;
+      transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+      max-width: calc(100vw - 28px);
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .pair-bar.visible {
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .pair-bar-info {
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    .pair-bar-info strong {
+      color: #93c5fd;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      backdrop-filter: blur(2px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--surface);
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-lg);
+      width: 100%;
+      max-width: 680px;
+      max-height: 86vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      border: 1px solid var(--border);
+    }
+
+    .modal-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .modal-header h3 {
+      margin: 0;
+      font-size: 1.02rem;
+      font-weight: 700;
+    }
+
+    .modal-subtitle {
+      margin-top: 3px;
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+    }
+
+    .modal-close {
+      background: none;
+      border: none;
+      font-size: 1.35rem;
+      line-height: 1;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+
+    .modal-close:hover {
+      background: var(--surface-subtle);
+      color: var(--text);
+    }
+
+    .modal-body {
+      padding: 16px 20px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .source-summary {
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      font-size: 0.8rem;
+    }
+
+    .source-summary strong {
+      font-size: 0.88rem;
+      color: var(--text);
+    }
+
+    .raw-details {
+      margin-top: 6px;
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      white-space: pre-wrap;
+      max-height: 74px;
+      overflow-y: auto;
+      background: #fff;
+      border: 1px solid var(--border);
+      padding: 5px 8px;
+      border-radius: 5px;
+    }
+
+    .candidate-list {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+
+    .candidate-item {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .candidate-item:hover {
+      border-color: var(--primary-border);
+      background: var(--primary-soft);
+    }
+
+    .candidate-item.is-current-match {
+      background: var(--matched-bg);
+      border-color: var(--matched-border);
+    }
+
+    .candidate-info {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .candidate-name {
+      font-weight: 700;
+      font-size: 0.86rem;
+      color: var(--text);
+    }
+
+    .candidate-sub {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .score-chip {
+      display: inline-block;
+      font-size: 0.69rem;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 999px;
+      margin-left: 6px;
+    }
+
+    .score-high { background: #d1fae5; color: #065f46; }
+    .score-med { background: #fef3c7; color: #92400e; }
+    .score-low { background: #f1f5f9; color: #475569; }
+
+    /* Column Mapping Modal */
+    .map-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .map-field label {
+      display: block;
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .map-field select {
+      width: 100%;
+      padding: 7px 9px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      font-size: 0.82rem;
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Toast */
+    .toast-container {
+      position: fixed;
+      top: 76px;
+      right: 18px;
+      z-index: 80;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 14px;
+      border-radius: var(--radius-sm);
+      font-size: 0.8rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-md);
+      max-width: 340px;
+      animation: fadeSlideIn 0.18s ease-out;
+    }
+
+    .toast.success { background: #065f46; }
+    .toast.warning { background: #92400e; }
+
+    @keyframes fadeSlideIn {
+      from { opacity: 0; transform: translateX(12px); }
+      to { opacity: 1; transform: translateX(0); }
+    }
+
+    /* Responsive */
+    @media (max-width: 1240px) {
+      .summary-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+      .tables-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .summary-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .upload-grid {
+        grid-template-columns: 1fr;
+      }
+      .map-grid {
+        grid-template-columns: 1fr;
+      }
+      .topbar-inner {
+        padding: 12px 14px;
+      }
+      .container {
+        padding: 14px 12px 96px;
+      }
+      .stat-value {
+        font-size: 1.25rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M9 11l3 3L22 4"></path>
+            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"></path>
+          </svg>
+        </div>
+        <div>
+          <h1>Bank &amp; Student CSV Matcher</h1>
+          <p>Local browser reconciliation · Multi-row bank parsing &amp; fuzzy Malay name matching</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <button class="btn" id="btnLoadSample" title="Load sample Malaysian bank statement and student submissions">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+          Load Sample Data
+        </button>
+        <button class="btn btn-primary" id="btnRunAutoMatch" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Re-run Auto Match
+        </button>
+        <button class="btn" id="btnExport" disabled>
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Export CSV
+        </button>
+        <button class="btn" id="btnReset">Reset</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Summary Dashboard -->
+    <section class="summary-grid" aria-label="Reconciliation summary">
+      <div class="stat-card stat-bank">
+        <span class="stat-label">Bank Transactions</span>
+        <span class="stat-value" id="statBankTotal">0</span>
+        <span class="stat-sub" id="statBankSub">0 CSV rows grouped</span>
+      </div>
+      <div class="stat-card stat-students">
+        <span class="stat-label">Student Submissions</span>
+        <span class="stat-value" id="statStudentTotal">0</span>
+        <span class="stat-sub">Uploaded records</span>
+      </div>
+      <div class="stat-card stat-matched">
+        <span class="stat-label">Matched Transactions</span>
+        <span class="stat-value" id="statMatchedCount">0</span>
+        <span class="stat-sub" id="statMatchedPct">0% of bank txns</span>
+      </div>
+      <div class="stat-card stat-unmatched-bank">
+        <span class="stat-label">Unmatched Bank</span>
+        <span class="stat-value" id="statUnmatchedBank">0</span>
+        <span class="stat-sub" id="statUncertainBank">0 need review</span>
+      </div>
+      <div class="stat-card stat-unmatched-student">
+        <span class="stat-label">Unmatched Students</span>
+        <span class="stat-value" id="statUnmatchedStudents">0</span>
+        <span class="stat-sub" id="statUncertainStudents">0 need review</span>
+      </div>
+      <div class="stat-card stat-amount">
+        <span class="stat-label">Matched Amount</span>
+        <span class="stat-value" id="statMatchedAmount">RM 0.00</span>
+        <span class="stat-sub" id="statTotalBankAmount">of RM 0.00 total</span>
+      </div>
+    </section>
+
+    <!-- CSV Upload Section -->
+    <section class="upload-grid" aria-label="CSV file uploads">
+      <!-- Bank Statement Upload -->
+      <div class="upload-card">
+        <div class="upload-card-head">
+          <div class="upload-title">
+            <span>1. Bank Statement CSV</span>
+            <span class="upload-badge" id="bankUploadBadge">Not uploaded</span>
+          </div>
+          <button class="btn btn-xs" id="btnEditBankMapping" style="display:none;">Adjust Columns</button>
+        </div>
+        <label class="dropzone" id="bankDropzone" for="bankFileInput">
+          <div class="dropzone-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          </div>
+          <div class="dropzone-text">
+            <strong id="bankFileLabel">Click or drag &amp; drop Bank Statement CSV</strong>
+            <span id="bankFileHint">Groups multi-row transactions by Date · Extracts CAPITAL names</span>
+          </div>
+          <input type="file" id="bankFileInput" accept=".csv,text/csv" />
+        </label>
+        <div class="mapping-bar" id="bankMappingBar"></div>
+      </div>
+
+      <!-- Student Submission Upload -->
+      <div class="upload-card">
+        <div class="upload-card-head">
+          <div class="upload-title">
+            <span>2. Student Submission CSV</span>
+            <span class="upload-badge" id="studentUploadBadge">Not uploaded</span>
+          </div>
+          <button class="btn btn-xs" id="btnEditStudentMapping" style="display:none;">Adjust Columns</button>
+        </div>
+        <label class="dropzone" id="studentDropzone" for="studentFileInput">
+          <div class="dropzone-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+          </div>
+          <div class="dropzone-text">
+            <strong id="studentFileLabel">Click or drag &amp; drop Student Submission CSV</strong>
+            <span id="studentFileHint">Auto-detects Name, Matrik Number &amp; Phone columns</span>
+          </div>
+          <input type="file" id="studentFileInput" accept=".csv,text/csv" />
+        </label>
+        <div class="mapping-bar" id="studentMappingBar"></div>
+      </div>
+    </section>
+
+    <!-- Toolbar -->
+    <section class="toolbar" aria-label="Matching controls and legend">
+      <div class="toolbar-left">
+        <div class="legend">
+          <span class="legend-item"><span class="legend-dot green"></span> Matched (confirmed)</span>
+          <span class="legend-item"><span class="legend-dot yellow"></span> Uncertain (review)</span>
+          <span class="legend-item"><span class="legend-dot gray"></span> Unmatched</span>
+        </div>
+      </div>
+      <div class="toolbar-right">
+        <label class="toggle-label" title="Allow one bank transaction to cover multiple students (e.g. sibling or group payment)">
+          <input type="checkbox" id="chkAllowMulti" />
+          Allow 1-to-many matching
+        </label>
+        <button class="btn btn-sm" id="btnToggleLayout" title="Switch between side-by-side and stacked tables">
+          Layout: Side-by-Side
+        </button>
+      </div>
+    </section>
+
+    <!-- Dual Tables -->
+    <section class="tables-grid" id="tablesGrid">
+      <!-- Bank Statement Table -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <h2>
+              Bank Statement Transactions
+              <span class="count-pill" id="bankShowingCount">0</span>
+            </h2>
+          </div>
+          <div class="panel-controls">
+            <input type="search" class="search-input" id="bankSearch" placeholder="Search name, ref, date, amount..." />
+            <div class="filter-pills" id="bankFilterPills">
+              <button class="filter-pill active" data-filter="all">All</button>
+              <button class="filter-pill matched" data-filter="matched">Matched</button>
+              <button class="filter-pill uncertain" data-filter="uncertain">Review</button>
+              <button class="filter-pill" data-filter="unmatched">Unmatched</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="cb-cell" title="Check/uncheck to confirm or remove a match">✓</th>
+                <th class="num-cell">No.</th>
+                <th>Date</th>
+                <th>Sender Name</th>
+                <th>Amount (RM)</th>
+                <th>Reference</th>
+              </tr>
+            </thead>
+            <tbody id="bankTableBody">
+              <tr>
+                <td colspan="6">
+                  <div class="empty-state">
+                    <strong>No bank statement loaded yet</strong>
+                    Upload a bank statement CSV above, or click <em>Load Sample Data</em> to try the matcher right away.
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Student Submission Table -->
+      <div class="panel">
+        <div class="panel-header">
+          <div class="panel-title-row">
+            <h2>
+              Student Submissions
+              <span class="count-pill" id="studentShowingCount">0</span>
+            </h2>
+          </div>
+          <div class="panel-controls">
+            <input type="search" class="search-input" id="studentSearch" placeholder="Search student name, matrik, phone..." />
+            <div class="filter-pills" id="studentFilterPills">
+              <button class="filter-pill active" data-filter="all">All</button>
+              <button class="filter-pill matched" data-filter="matched">Matched</button>
+              <button class="filter-pill uncertain" data-filter="uncertain">Review</button>
+              <button class="filter-pill" data-filter="unmatched">Unmatched</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th class="cb-cell" title="Check/uncheck to confirm or remove a match">✓</th>
+                <th class="num-cell">No.</th>
+                <th>Student Name</th>
+                <th>Matrik Number</th>
+                <th>Phone</th>
+              </tr>
+            </thead>
+            <tbody id="studentTableBody">
+              <tr>
+                <td colspan="5">
+                  <div class="empty-state">
+                    <strong>No student submissions loaded yet</strong>
+                    Upload a student submission CSV above, or click <em>Load Sample Data</em> to see how matching works.
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Floating Manual Pair Action Bar -->
+  <div class="pair-bar" id="pairBar" role="region" aria-label="Quick manual pairing">
+    <span class="pair-bar-info" id="pairBarInfo">Select 1 bank transaction and 1 student to link them.</span>
+    <button class="btn btn-success btn-sm" id="btnPairSelected" disabled>Confirm Match</button>
+    <button class="btn btn-sm" id="btnClearPending" style="background:#334155;border-color:#475569;color:#fff;">Clear</button>
+  </div>
+
+  <!-- Manual Match Modal -->
+  <div class="modal-backdrop" id="matchModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="matchModalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h3 id="matchModalTitle">Manual Match</h3>
+          <div class="modal-subtitle" id="matchModalSubtitle">Choose the best corresponding record below.</div>
+        </div>
+        <button class="modal-close" id="btnCloseMatchModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="source-summary" id="matchModalSource"></div>
+        <input type="search" class="search-input" id="matchModalSearch" placeholder="Filter candidates by name, matrik, reference, or amount..." />
+        <div class="candidate-list" id="matchModalList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Column Mapping Modal -->
+  <div class="modal-backdrop" id="mappingModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="mappingModalTitle">
+    <div class="modal" style="max-width:520px;">
+      <div class="modal-header">
+        <div>
+          <h3 id="mappingModalTitle">Adjust Column Mapping</h3>
+          <div class="modal-subtitle">Verify which CSV headers correspond to each field.</div>
+        </div>
+        <button class="modal-close" id="btnCloseMappingModal" aria-label="Close modal">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="map-grid" id="mappingModalFields"></div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+          <button class="btn" id="btnCancelMapping">Cancel</button>
+          <button class="btn btn-primary" id="btnApplyMapping">Apply &amp; Re-parse</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast notifications -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      /* =====================================================================
+         1. STATE
+         ===================================================================== */
+      const state = {
+        bankRaw: null,          // { headers: [], rows: [[]], filename: '' }
+        studentRaw: null,       // { headers: [], rows: [[]], filename: '' }
+        bankMapping: null,      // { date, status, type, reference, description, details, amount }
+        studentMapping: null,   // { name, matrik, phone }
+
+        bankTxns: [],           // [{ id, date, senderName, editedName, amount, reference, rawRowsCount, rawText, status, suggestions, manualPending }]
+        students: [],           // [{ id, name, matrik, phone, status, suggestions, manualPending }]
+
+        matches: [],            // [{ bankId, studentId, type: 'auto'|'manual', score }]
+        allowMultiMatch: false,
+
+        bankFilter: 'all',
+        studentFilter: 'all',
+        bankSearch: '',
+        studentSearch: '',
+        editingBankId: null,
+        stackedLayout: false,
+
+        modalContext: null,     // { kind: 'bank'|'student', id: string }
+        mappingModalKind: null  // 'bank'|'student'
+      };
+
+      /* =====================================================================
+         2. CONSTANTS — IGNORE LISTS & MALAY NAME TOKENS
+         ===================================================================== */
+      const IGNORE_EXACT_PHRASES = [
+        'DUITNOW_RECEI',
+        'DUITNOW_RECEIVE',
+        'DUITNOW RECEI',
+        'VEFROM',
+        'DUITNOW RECEIVE',
+        'DUITNOW QR',
+        'DUITNOW TRANSFER',
+        'DUITNOW',
+        'RECEIVE FROM WALLET',
+        'RECEIVED FROM WALLET',
+        'TRANSFER FROM WALLET',
+        'INSTANT TRANSFER',
+        'FUND TRANSFER',
+        'ONLINE TRANSFER',
+        'WALLET TRANSFER',
+        'QR PAY',
+        'QRPAY',
+        'BANK ISLAM',
+        'MAYBANK BERHAD',
+        'MAYBANK',
+        'MALAYAN BANKING',
+        'CIMB BANK',
+        'CIMB ISLAMIC',
+        'CIMB',
+        'RHB BANK',
+        'RHB ISLAMIC',
+        'RHB',
+        'PUBLIC BANK',
+        'HONG LEONG BANK',
+        'HONG LEONG',
+        'HLBB',
+        'AMBANK',
+        'AFFIN BANK',
+        'ALLIANCE BANK',
+        'BANK RAKYAT',
+        'BANK MUAMALAT',
+        'BSN',
+        'OCBC',
+        'UOB',
+        'HSBC',
+        'STANDARD CHARTERED',
+        'TOUCH N GO',
+        'TNG EWALLET',
+        'BOOST',
+        'GRABPAY',
+        'SHOPEEPAY',
+        'MAE',
+        'FPX PAYMENT',
+        'FPX',
+        'JOMPAY',
+        'IBG',
+        'INTERBANK GIRO',
+        'AUTO DEBIT',
+        'CASH DEPOSIT',
+        'SUCCESSFUL',
+        'COMPLETED',
+        'PENDING',
+        'FAILED',
+        'TRANSACTION',
+        'PAYMENT FOR',
+        'RECEIVED FROM',
+        'RECEIVE FROM',
+        'WALLET BALANCE'
+      ];
+
+      const IGNORE_SINGLE_WORDS = new Set([
+        'DUITNOW', 'DUITNOW_RECEI', 'RECEI', 'RECEIVE', 'RECEIVED', 'FROM', 'TO', 'FOR',
+        'WALLET', 'BALANCE', 'AMOUNT', 'RM', 'MYR', 'PAYMENT', 'PAY', 'PAID', 'TRANSFER',
+        'INSTANT', 'FUND', 'FUNDS', 'ONLINE', 'BANKING', 'BANK', 'ISLAM', 'MAYBANK', 'CIMB',
+        'RHB', 'PUBLIC', 'HLBB', 'AMBANK', 'AFFIN', 'ALLIANCE', 'BSN', 'OCBC', 'UOB', 'HSBC',
+        'TNG', 'EWALLET', 'GRABPAY', 'SHOPEEPAY', 'BOOST', 'MAE', 'FPX', 'JOMPAY', 'IBG',
+        'GIRO', 'QR', 'QRPAY', 'REF', 'REFERENCE', 'TXN', 'TRX', 'TRN', 'ID', 'NO', 'NUM',
+        'CODE', 'DATE', 'TIME', 'STATUS', 'SUCCESS', 'SUCCESSFUL', 'COMPLETE', 'COMPLETED',
+        'PENDING', 'FAILED', 'DEBIT', 'CREDIT', 'CR', 'DR', 'CASH', 'DEPOSIT', 'WITHDRAWAL',
+        'CHARGE', 'CHARGES', 'FEE', 'FEES', 'YURAN', 'BAYARAN', 'DAFTAR', 'PENDAFTARAN',
+        'PROGRAM', 'KELAS', 'CLASS', 'KOLEJ', 'UNIVERSITI', 'SEKOLAH', 'KURSUS', 'TRIP',
+        'BAJU', 'SHIRT', 'TSHIRT', 'JERSEY', 'TIKET', 'TICKET', 'DEPO', 'DEPOSIT', 'BOOKING',
+        'FULL', 'PARTIAL', 'DONATION', 'INFAQ', 'SEDEKAH', 'SUMBANGAN', 'MAKAN', 'FOOD',
+        'ORDER', 'ITEM', 'BERHAD', 'BHD', 'SDN', 'PLT', 'ENTERPRISE', 'RESOURCES', 'HOLDINGS',
+        'MALAYSIA', 'KUALA', 'LUMPUR', 'SELANGOR', 'ACCOUNT', 'ACC', 'ACCT', 'SAVINGS',
+        'CURRENT', 'AUTO', 'MANUAL', 'INTERBANK', 'VIA', 'WITH', 'AND', 'THE', 'OF', 'IN',
+        'AT', 'ON', 'BY', 'TYPE', 'DESCRIPTION', 'DESC', 'DETAILS', 'DETAIL', 'OTHER',
+        'OTHERS', 'MISC', 'REFUND', 'REVERSAL', 'INTEREST', 'PROFIT', 'DIVIDEND', 'SALARY',
+        'GAJI', 'ELAUN', 'ALLOWANCE', 'INVOICE', 'BILL', 'BIL', 'SEM', 'SEMESTER', 'SESSION',
+        'SESI', 'BATCH', 'GROUP', 'TEAM', 'CLUB', 'KELAB', 'PERSATUAN', 'MPP', 'JPN', 'JPK',
+        'PART', 'UNIT', 'DEPT', 'FACULTY', 'FAKULTI', 'KEWANGAN', 'BENDAHARI', 'DUIT', 'BAYAR',
+        'UTK', 'UNTUK', 'DARI', 'DARIPADA', 'KE', 'KEPADA', 'NO.', 'BIL.', 'EN', 'CIK', 'PN',
+        'DR', 'PROF', 'YB', 'TN', 'TUAN', 'PUAN', 'ENCIK'
+      ]);
+
+      // Malay patronymics / prefixes ignored during name comparison
+      const MALAY_PREFIXES = new Set([
+        'BIN', 'BINTI', 'BT', 'B', 'IBN', 'IBNI', 'A/L', 'A/P', 'AL', 'AP', 'ANAK', 'AK',
+        'BTE', 'BINTE'
+      ]);
+
+      // Very common given names that should carry lower matching weight so we don't
+      // falsely match two students who only share "MUHAMMAD", "MOHD", "NUR", etc.
+      const COMMON_NAME_TOKENS = new Set([
+        'MUHAMMAD', 'MOHAMMAD', 'MOHAMAD', 'MOHD', 'MD', 'MUHD', 'MHD', 'M',
+        'AHMAD', 'AHMED', 'ABDUL', 'ABD', 'AB',
+        'NUR', 'NOOR', 'NOR', 'NURUL', 'NORA',
+        'SITI', 'WAN', 'NIK', 'CHE', 'SYED', 'SHARIFAH', 'TENGKU', 'ENGKU', 'RAJA', 'MEGAT',
+        'PUTERI', 'PUTRA', 'PUTERA', 'PUTRI',
+        'ADAM', 'ALI', 'ABU', 'AMIN', 'AMIR', 'AZIZ', 'HASSAN', 'HASAN', 'HUSSEIN', 'HUSIN',
+        'IBRAHIM', 'ISMAIL', 'OMAR', 'UMAR', 'RAHMAN', 'RAZAK', 'ROS', 'ROSLI', 'SALLEH',
+        'YUSOF', 'YUSUF', 'ZAINAL', 'ZULKIFLI', 'FARAH', 'FATIMAH', 'AISYAH', 'AIN', 'AINA',
+        'IMAN', 'IRFAN', 'HAKIM', 'HARIS', 'HAZIQ', 'DANIAL', 'DANIEL', 'AQIL', 'AIMAN',
+        'ALIF', 'AMIRUL', 'SYAFIQ', 'SYAHIR', 'FARID', 'FAIZ', 'FITRI', 'NAIM', 'NAZIR',
+        'IZZAT', 'IZWAN', 'IKHWAN', 'SOFEA', 'SOFIA', 'HANIS', 'HANIM', 'BALQIS', 'DAYANG',
+        'TAN', 'LEE', 'LIM', 'WONG', 'NG', 'CHONG', 'CHAN', 'GOH', 'ONG', 'KUMAR', 'SINGH',
+        'KAUR', 'DEVI', 'RAJ'
+      ]);
+
+      // Canonical token equivalence (used strictly for comparison, never altering display)
+      const TOKEN_CANON = {
+        'MOHD': 'MUHAMMAD',
+        'MD': 'MUHAMMAD',
+        'MUHD': 'MUHAMMAD',
+        'MHD': 'MUHAMMAD',
+        'MOHAMMAD': 'MUHAMMAD',
+        'MOHAMAD': 'MUHAMMAD',
+        'MUHAMAD': 'MUHAMMAD',
+        'ABD': 'ABDUL',
+        'AB': 'ABDUL',
+        'NOOR': 'NOR',
+        'NURUL': 'NUR',
+        'NURL': 'NUR',
+        'AHMED': 'AHMAD',
+        'YUSUF': 'YUSOF',
+        'YUSOFF': 'YUSOF',
+        'HASAN': 'HASSAN',
+        'HUSIN': 'HUSSEIN',
+        'DANIEL': 'DANIAL',
+        'SOFIA': 'SOFEA',
+        'AISHA': 'AISYAH',
+        'AYSHA': 'AISYAH',
+        'FATIMA': 'FATIMAH',
+        'SYAZWANIE': 'SYAZWANIE'
+      };
+
+      /* =====================================================================
+         3. UTILITIES — CSV PARSER, FORMATTERS, HTML ESCAPE
+         ===================================================================== */
+      function escapeHtml(str) {
+        return String(str == null ? '' : str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatRM(num) {
+        const val = Number.isFinite(num) ? num : 0;
+        return 'RM ' + val.toLocaleString('en-MY', {
+          minimumFractionDigits: 2,
+          maximumFractionDigits: 2
+        });
+      }
+
+      function parseCSV(text) {
+        // Strip UTF-8 BOM
+        if (text.charCodeAt(0) === 0xFEFF) {
+          text = text.slice(1);
+        }
+        const rows = [];
+        let row = [];
+        let field = '';
+        let inQuotes = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const next = text[i + 1];
+
+          if (inQuotes) {
+            if (ch === '"' && next === '"') {
+              field += '"';
+              i++;
+            } else if (ch === '"') {
+              inQuotes = false;
+            } else {
+              field += ch;
+            }
+          } else {
+            if (ch === '"') {
+              inQuotes = true;
+            } else if (ch === ',') {
+              row.push(field.trim());
+              field = '';
+            } else if (ch === '\r' && next === '\n') {
+              row.push(field.trim());
+              rows.push(row);
+              row = [];
+              field = '';
+              i++;
+            } else if (ch === '\n' || ch === '\r') {
+              row.push(field.trim());
+              rows.push(row);
+              row = [];
+              field = '';
+            } else {
+              field += ch;
+            }
+          }
+        }
+        // Last field/row
+        if (field.length > 0 || row.length > 0) {
+          row.push(field.trim());
+          rows.push(row);
+        }
+
+        // Remove completely empty trailing rows
+        while (rows.length && rows[rows.length - 1].every(c => c === '')) {
+          rows.pop();
+        }
+        if (rows.length === 0) return { headers: [], rows: [] };
+
+        // Detect header row (skip stray blank lines at top)
+        let headerIdx = 0;
+        while (headerIdx < rows.length && rows[headerIdx].every(c => c === '')) {
+          headerIdx++;
+        }
+        const headers = rows[headerIdx].map((h, idx) => h.trim() || ('Column ' + (idx + 1)));
+        const dataRows = rows.slice(headerIdx + 1).filter(r => r.some(c => c !== ''));
+        return { headers, rows: dataRows };
+      }
+
+      function showToast(msg, variant = '') {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        el.className = 'toast ' + variant;
+        el.textContent = msg;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3000);
+      }
+
+      /* =====================================================================
+         4. COLUMN AUTO-DETECTION
+         ===================================================================== */
+      function findHeaderIndex(headers, patterns, excludeIndices = []) {
+        const norm = headers.map(h => h.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim());
+        // Exact match pass first
+        for (const pat of patterns) {
+          for (let i = 0; i < norm.length; i++) {
+            if (excludeIndices.includes(i)) continue;
+            if (norm[i] === pat) return i;
+          }
+        }
+        // Substring match pass
+        for (const pat of patterns) {
+          for (let i = 0; i < norm.length; i++) {
+            if (excludeIndices.includes(i)) continue;
+            if (norm[i].includes(pat)) return i;
+          }
+        }
+        return -1;
+      }
+
+      function detectBankMapping(headers) {
+        const used = [];
+        const date = findHeaderIndex(headers, ['date', 'transaction date', 'txn date', 'tarikh', 'value date'], used);
+        if (date !== -1) used.push(date);
+        const type = findHeaderIndex(headers, ['transaction type', 'txn type', 'type', 'jenis'], used);
+        if (type !== -1) used.push(type);
+        const reference = findHeaderIndex(headers, ['reference', 'ref no', 'ref', 'rujukan'], used);
+        if (reference !== -1) used.push(reference);
+        const description = findHeaderIndex(headers, ['description', 'desc', 'keterangan', 'particulars'], used);
+        if (description !== -1) used.push(description);
+        const amount = findHeaderIndex(headers, ['amount rm', 'amount', 'credit', 'debit', 'jumlah', 'value'], used);
+        if (amount !== -1) used.push(amount);
+        const status = findHeaderIndex(headers, ['status'], used);
+        if (status !== -1) used.push(status);
+        const details = findHeaderIndex(headers, ['details', 'detail', 'remark', 'remarks'], used);
+        if (details !== -1) used.push(details);
+
+        return { date, type, reference, description, amount, status, details };
+      }
+
+      function detectStudentMapping(headers) {
+        const used = [];
+        const name = findHeaderIndex(headers, ['name', 'student name', 'full name', 'nama', 'nama penuh', 'nama pelajar'], used);
+        if (name !== -1) used.push(name);
+        const matrik = findHeaderIndex(headers, ['matrik number', 'matric number', 'no matrik', 'matrik', 'matric', 'student id', 'id number', 'no pelajar'], used);
+        if (matrik !== -1) used.push(matrik);
+        const phone = findHeaderIndex(headers, ['phone', 'phone number', 'mobile', 'tel', 'telephone', 'whatsapp', 'hp', 'no telefon', 'contact'], used);
+        if (phone !== -1) used.push(phone);
+        return { name, matrik, phone };
+      }
+
+      /* =====================================================================
+         5. MULTI-ROW BANK STATEMENT PARSER & SENDER NAME EXTRACTOR
+         ===================================================================== */
+      function parseAmountValue(raw) {
+        if (!raw) return null;
+        let s = String(raw).trim();
+        if (!s) return null;
+        // Skip values that look like dates or long IDs
+        if (/^\d{4}[-/]\d{2}[-/]\d{2}/.test(s) || /^\d{1,2}[-/]\d{1,2}[-/]\d{2,4}/.test(s)) return null;
+        s = s.replace(/RM|MYR|\$/gi, '').replace(/,/g, '').replace(/\s+/g, '');
+        if (/^\(([\d.]+)\)$/.test(s)) {
+          s = '-' + s.slice(1, -1);
+        }
+        const match = s.match(/^[+-]?\d+(\.\d+)?$/);
+        if (!match) return null;
+        const n = parseFloat(s);
+        return Number.isFinite(n) ? n : null;
+      }
+
+      function cleanCandidateText(raw) {
+        let s = String(raw || '');
+        // Remove known ignored multi-word phrases
+        const sortedPhrases = IGNORE_EXACT_PHRASES.slice().sort((a, b) => b.length - a.length);
+        for (const phrase of sortedPhrases) {
+          const re = new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'gi');
+          s = s.replace(re, ' | ');
+        }
+        return s;
+      }
+
+      function scoreNameCandidate(phrase) {
+        const cleaned = phrase.replace(/\s+/g, ' ').trim();
+        if (!cleaned) return -1;
+
+        const tokens = cleaned.split(/\s+/).filter(Boolean);
+        // Strip leading/trailing punctuation from tokens
+        const alphaTokens = tokens.map(t => t.replace(/^[^A-Z]+|[^A-Z]+$/g, '')).filter(Boolean);
+        if (alphaTokens.length === 0) return -1;
+
+        // Filter out non-name/code tokens
+        let meaningful = 0;
+        let hasConnector = false;
+        let badCount = 0;
+        for (const tok of alphaTokens) {
+          if (MALAY_PREFIXES.has(tok) || tok === 'A/L' || tok === 'A/P') {
+            hasConnector = true;
+            continue;
+          }
+          if (IGNORE_SINGLE_WORDS.has(tok)) {
+            badCount++;
+            continue;
+          }
+          if (tok.length >= 2 && /^[A-Z'@.-]+$/.test(tok)) {
+            meaningful++;
+          }
+        }
+
+        if (meaningful === 0) return -1;
+        // Single short word without connector is very weak
+        if (meaningful === 1 && alphaTokens.length === 1 && alphaTokens[0].length < 5) return -1;
+
+        let score = meaningful * 12;
+        if (hasConnector) score += 18;
+        if (meaningful >= 2 && meaningful <= 6) score += 14;
+        if (meaningful > 7) score -= (meaningful - 7) * 4;
+        score -= badCount * 10;
+        score += Math.min(cleaned.length, 40) * 0.25;
+        return score;
+      }
+
+      function trimNoiseTokensFromPhrase(phrase) {
+        let tokens = phrase.trim().split(/\s+/).filter(Boolean);
+        // Trim leading ignored words
+        while (tokens.length > 0 && (IGNORE_SINGLE_WORDS.has(tokens[0]) || /^[\W_]+$/.test(tokens[0]))) {
+          tokens.shift();
+        }
+        // Trim trailing ignored words
+        while (tokens.length > 0 && (IGNORE_SINGLE_WORDS.has(tokens[tokens.length - 1]) || /^[\W_]+$/.test(tokens[tokens.length - 1]))) {
+          tokens.pop();
+        }
+        // Trim trailing lone connector only if nothing after it
+        while (tokens.length > 1 && MALAY_PREFIXES.has(tokens[tokens.length - 1])) {
+          tokens.pop();
+        }
+        // Strip leading lone connector
+        while (tokens.length > 1 && MALAY_PREFIXES.has(tokens[0])) {
+          tokens.shift();
+        }
+        return tokens.join(' ').trim();
+      }
+
+      function extractSenderName(fieldValues) {
+        const candidates = [];
+
+        for (const raw of fieldValues) {
+          if (!raw) continue;
+          const sanitized = cleanCandidateText(raw);
+          // Split on delimiters that separate fields/codes
+          const segments = sanitized.split(/[|;,\n\r\t]+|-{2,}|\s{2,}/);
+
+          for (const seg of segments) {
+            const trimmed = seg.trim();
+            if (!trimmed) continue;
+
+            // Find uppercase sequences (letters, spaces, apostrophe, slash for A/L, A/P, hyphen, dot)
+            // Crucial: strictly match CAPITAL LETTERS (reject lowercase words like "Receive from Wallet")
+            const matches = trimmed.match(/\b[A-Z][A-Z'@./-]*(?:\s+[A-Z][A-Z'@./-]*)*\b/g);
+            if (!matches) continue;
+
+            for (let m of matches) {
+              // Remove tokens containing digits or underscores (transaction codes like DUITNOW_RECEI, TXN12345)
+              const cleanParts = m.split(/\s+/).filter(part => {
+                if (/\d/.test(part)) return false;
+                if (part.includes('_')) return false;
+                // Keep A/L, A/P, BIN, BINTI, BT, B, normal uppercase words
+                if (/^(A\/L|A\/P|BIN|BINTI|BT\.?|B\.?)$/.test(part)) return true;
+                // Reject slash-joined codes other than A/L, A/P
+                if (part.includes('/')) return false;
+                return /^[A-Z][A-Z'.-]*$/.test(part);
+              });
+
+              if (cleanParts.length === 0) continue;
+              const cleaned = trimNoiseTokensFromPhrase(cleanParts.join(' '));
+              if (!cleaned) continue;
+
+              const score = scoreNameCandidate(cleaned);
+              if (score > 0) {
+                candidates.push({ name: cleaned.replace(/\s+/g, ' '), score });
+              }
+            }
+          }
+        }
+
+        if (candidates.length === 0) return '';
+
+        // Sort highest score first; prefer longer phrase on tie
+        candidates.sort((a, b) => {
+          if (b.score !== a.score) return b.score - a.score;
+          return b.name.length - a.name.length;
+        });
+
+        return candidates[0].name;
+      }
+
+      function buildBankTransactions(raw, mapping) {
+        if (!raw || mapping.date === -1) return [];
+        const groups = [];
+        let current = null;
+
+        for (let i = 0; i < raw.rows.length; i++) {
+          const row = raw.rows[i];
+          const dateVal = (row[mapping.date] || '').trim();
+          if (dateVal !== '') {
+            if (current) groups.push(current);
+            current = {
+              date: dateVal,
+              rows: [row]
+            };
+          } else if (current) {
+            current.rows.push(row);
+          }
+        }
+        if (current) groups.push(current);
+
+        return groups.map((g, idx) => {
+          const nameSearchFields = [];
+          const refParts = [];
+          const rawSnippets = [];
+          let amount = null;
+
+          for (const row of g.rows) {
+            const typeVal = mapping.type !== -1 ? (row[mapping.type] || '').trim() : '';
+            const refVal = mapping.reference !== -1 ? (row[mapping.reference] || '').trim() : '';
+            const descVal = mapping.description !== -1 ? (row[mapping.description] || '').trim() : '';
+            const detVal = mapping.details !== -1 ? (row[mapping.details] || '').trim() : '';
+            const amtVal = mapping.amount !== -1 ? (row[mapping.amount] || '').trim() : '';
+
+            // Rules specify searching Transaction Type, Reference, Description across ALL rows
+            if (typeVal) nameSearchFields.push(typeVal);
+            if (refVal) nameSearchFields.push(refVal);
+            if (descVal) nameSearchFields.push(descVal);
+
+            if (refVal && !refParts.includes(refVal)) {
+              refParts.push(refVal);
+            }
+
+            const lineParts = [typeVal, refVal, descVal, detVal, amtVal].filter(Boolean);
+            if (lineParts.length) rawSnippets.push(lineParts.join(' | '));
+
+            if (amount === null && amtVal) {
+              const parsed = parseAmountValue(amtVal);
+              if (parsed !== null) amount = Math.abs(parsed);
+            }
+          }
+
+          const extracted = extractSenderName(nameSearchFields);
+
+          return {
+            id: 'B' + (idx + 1),
+            date: g.date,
+            senderName: extracted,
+            editedName: false,
+            amount: amount !== null ? amount : 0,
+            hasAmount: amount !== null,
+            reference: refParts.join(' / '),
+            rawRowsCount: g.rows.length,
+            rawText: rawSnippets.join('\n'),
+            status: 'unmatched', // 'matched' | 'uncertain' | 'unmatched'
+            suggestions: [],
+            manualPending: false
+          };
+        });
+      }
+
+      function buildStudents(raw, mapping) {
+        if (!raw || mapping.name === -1) return [];
+        const list = [];
+        let num = 1;
+        for (const row of raw.rows) {
+          const name = (row[mapping.name] || '').trim();
+          if (!name) continue;
+          const matrik = mapping.matrik !== -1 ? (row[mapping.matrik] || '').trim() : '';
+          const phone = mapping.phone !== -1 ? (row[mapping.phone] || '').trim() : '';
+          list.push({
+            id: 'S' + num++,
+            name,
+            matrik,
+            phone,
+            status: 'unmatched',
+            suggestions: [],
+            manualPending: false
+          });
+        }
+        return list;
+      }
+
+      /* =====================================================================
+         6. FUZZY MALAY NAME MATCHING ENGINE
+         ===================================================================== */
+      function tokenizeName(name) {
+        if (!name) return [];
+        const cleaned = String(name)
+          .toUpperCase()
+          .replace(/\bA\/L\b|\bA\/P\b/g, ' ')
+          .replace(/[^A-Z0-9\s]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+
+        if (!cleaned) return [];
+        return cleaned
+          .split(' ')
+          .filter(tok => tok.length > 0 && !MALAY_PREFIXES.has(tok) && !/^\d+$/.test(tok));
+      }
+
+      function tokenWeight(tok) {
+        const canon = TOKEN_CANON[tok] || tok;
+        if (COMMON_NAME_TOKENS.has(tok) || COMMON_NAME_TOKENS.has(canon)) return 0.42;
+        if (tok.length <= 2) return 0.55;
+        if (tok.length <= 4) return 0.85;
+        return 1.25;
+      }
+
+      function isCommonToken(tok) {
+        const canon = TOKEN_CANON[tok] || tok;
+        return COMMON_NAME_TOKENS.has(tok) || COMMON_NAME_TOKENS.has(canon);
+      }
+
+      function levenshtein(a, b) {
+        if (a === b) return 0;
+        const m = a.length;
+        const n = b.length;
+        if (m === 0) return n;
+        if (n === 0) return m;
+        const prev = new Array(n + 1);
+        const curr = new Array(n + 1);
+        for (let j = 0; j <= n; j++) prev[j] = j;
+        for (let i = 1; i <= m; i++) {
+          curr[0] = i;
+          for (let j = 1; j <= n; j++) {
+            const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+            curr[j] = Math.min(curr[j - 1] + 1, prev[j] + 1, prev[j - 1] + cost);
+          }
+          for (let j = 0; j <= n; j++) prev[j] = curr[j];
+        }
+        return prev[n];
+      }
+
+      function tokenSimilarity(a, b) {
+        if (a === b) return 1.0;
+        const ca = TOKEN_CANON[a] || a;
+        const cb = TOKEN_CANON[b] || b;
+        if (ca === cb) return 0.94;
+
+        const maxLen = Math.max(a.length, b.length);
+        const minLen = Math.min(a.length, b.length);
+
+        // One token is a strong prefix/truncation of the other (e.g. "SYAZWAN" vs "SYAZWANIE")
+        if (minLen >= 4 && (a.startsWith(b) || b.startsWith(a) || a.endsWith(b) || b.endsWith(a))) {
+          const ratio = minLen / maxLen;
+          if (ratio >= 0.65) return 0.80 + ratio * 0.14;
+        }
+
+        const dist = levenshtein(ca, cb);
+        if (maxLen <= 3) return dist === 0 ? 1.0 : 0;
+        const sim = 1 - dist / maxLen;
+        if (dist <= 1 && maxLen >= 4) return Math.max(sim, 0.84);
+        if (dist <= 2 && maxLen >= 6) return Math.max(sim, 0.72);
+        return sim >= 0.72 ? sim : 0;
+      }
+
+      function compareNames(nameA, nameB) {
+        const toksA = tokenizeName(nameA);
+        const toksB = tokenizeName(nameB);
+        if (toksA.length === 0 || toksB.length === 0) {
+          return { score: 0, matchedTokens: [], distinctiveMatches: 0, coverageShort: 0 };
+        }
+
+        // Order-independent greedy best token-pair matching
+        const pairs = [];
+        for (let i = 0; i < toksA.length; i++) {
+          for (let j = 0; j < toksB.length; j++) {
+            const sim = tokenSimilarity(toksA[i], toksB[j]);
+            if (sim > 0) {
+              pairs.push({ i, j, sim, tokA: toksA[i], tokB: toksB[j] });
+            }
+          }
+        }
+        pairs.sort((a, b) => b.sim - a.sim);
+
+        const usedA = new Set();
+        const usedB = new Set();
+        const matched = [];
+        let matchedWeightA = 0;
+        let matchedWeightB = 0;
+        let distinctiveMatches = 0;
+
+        for (const p of pairs) {
+          if (usedA.has(p.i) || usedB.has(p.j)) continue;
+          usedA.add(p.i);
+          usedB.add(p.j);
+          const wA = tokenWeight(p.tokA);
+          const wB = tokenWeight(p.tokB);
+          matchedWeightA += wA * p.sim;
+          matchedWeightB += wB * p.sim;
+          if (!isCommonToken(p.tokA) && p.sim >= 0.78) {
+            distinctiveMatches++;
+          }
+          matched.push(p.tokA === p.tokB ? p.tokA : p.tokA + '≈' + p.tokB);
+        }
+
+        if (matched.length === 0) {
+          return { score: 0, matchedTokens: [], distinctiveMatches: 0, coverageShort: 0 };
+        }
+
+        const totalWeightA = toksA.reduce((s, t) => s + tokenWeight(t), 0);
+        const totalWeightB = toksB.reduce((s, t) => s + tokenWeight(t), 0);
+
+        const covA = matchedWeightA / totalWeightA;
+        const covB = matchedWeightB / totalWeightB;
+        const coverageShort = Math.max(covA, covB);
+        const coverageAvg = (covA + covB) / 2;
+
+        // Weighted Jaccard-like combination favoring shorter-name containment (shortened vs full name)
+        let score = coverageShort * 0.62 + coverageAvg * 0.38;
+
+        // Bonus for exact normalized equality (ignoring Malay prefixes & order)
+        const sortedA = toksA.slice().sort().join(' ');
+        const sortedB = toksB.slice().sort().join(' ');
+        if (sortedA === sortedB) {
+          score = 1.0;
+        }
+
+        // Strict safeguard: Avoid matching students solely because they share one common name
+        // (e.g. "ALI BIN MOHD" vs "ABU BIN MOHD" or "NUR AINA" vs "NUR SYAZWANIE")
+        if (distinctiveMatches === 0 && matched.length < 2) {
+          score = Math.min(score, 0.24);
+        } else if (distinctiveMatches === 0 && matched.length >= 2) {
+          // Two common tokens (e.g., "MUHAMMAD" + "AHMAD") -> uncertain at best
+          score = Math.min(score, 0.62);
+        }
+
+        // Bonus when at least one rare/distinctive token matches AND a second token matches
+        // e.g. "NURSYAZWANIE BINTI MOHD" vs "NURSYAZWANIE MOHD HELMY"
+        if (distinctiveMatches >= 1 && matched.length >= 2) {
+          score = Math.min(1.0, Math.max(score, 0.79 * coverageShort + 0.14));
+        }
+
+        // Single distinctive token match only (when one name is just a single word/rare name)
+        if (distinctiveMatches === 1 && matched.length === 1) {
+          const minTokens = Math.min(toksA.length, toksB.length);
+          const matchedTokLen = matched[0].split('≈')[0].length;
+          if (minTokens === 1 && matchedTokLen >= 6) {
+            score = Math.min(score, 0.74); // Uncertain — ask user to verify
+          } else {
+            score = Math.min(score, 0.56);
+          }
+        }
+
+        return {
+          score: Math.round(score * 100) / 100,
+          matchedTokens: matched,
+          distinctiveMatches,
+          coverageShort
+        };
+      }
+
+      function computeSuggestionsAndAutoMatch(preserveManual = false) {
+        if (preserveManual) {
+          state.matches = state.matches.filter(m => m.type === 'manual');
+        } else {
+          state.matches = [];
+        }
+
+        const matchedBankIds = new Set(state.matches.map(m => m.bankId));
+        const matchedStudentIds = new Set(state.matches.map(m => m.studentId));
+
+        // Reset suggestions and pending flags on auto run
+        for (const b of state.bankTxns) {
+          b.suggestions = [];
+          b.manualPending = false;
+        }
+        for (const s of state.students) {
+          s.suggestions = [];
+          s.manualPending = false;
+        }
+
+        if (state.bankTxns.length === 0 || state.students.length === 0) {
+          refreshStatuses();
+          renderAll();
+          return;
+        }
+
+        // Compute pairwise similarity matrix
+        const allPairs = [];
+        for (const b of state.bankTxns) {
+          if (!b.senderName) continue;
+          const bCands = [];
+          for (const s of state.students) {
+            const cmp = compareNames(b.senderName, s.name);
+            if (cmp.score >= 0.45) {
+              const entry = {
+                bankId: b.id,
+                studentId: s.id,
+                score: cmp.score,
+                matchedTokens: cmp.matchedTokens,
+                distinctiveMatches: cmp.distinctiveMatches
+              };
+              bCands.push(entry);
+              allPairs.push(entry);
+            }
+          }
+          bCands.sort((a, b2) => b2.score - a.score);
+          b.suggestions = bCands.slice(0, 5);
+        }
+
+        // Populate reverse suggestions on students
+        for (const s of state.students) {
+          const sCands = allPairs
+            .filter(p => p.studentId === s.id)
+            .sort((a, b2) => b2.score - a.score)
+            .slice(0, 5);
+          s.suggestions = sCands;
+        }
+
+        // Identify ambiguous bank transactions (multiple similar students close in score)
+        const ambiguousBankIds = new Set();
+        for (const b of state.bankTxns) {
+          if (b.suggestions.length >= 2) {
+            const top = b.suggestions[0];
+            const second = b.suggestions[1];
+            // If both top candidates are credible and close in score, flag for manual verification
+            if (top.score >= 0.65 && second.score >= 0.60 && (top.score - second.score) <= 0.14) {
+              ambiguousBankIds.add(b.id);
+            }
+          }
+        }
+
+        // Identify ambiguous students (multiple bank transactions matching the same student closely)
+        const ambiguousStudentIds = new Set();
+        for (const s of state.students) {
+          if (s.suggestions.length >= 2) {
+            const top = s.suggestions[0];
+            const second = s.suggestions[1];
+            if (top.score >= 0.72 && second.score >= 0.68 && (top.score - second.score) <= 0.10) {
+              ambiguousStudentIds.add(s.id);
+            }
+          }
+        }
+
+        // Greedy 1-to-1 auto-matching for unambiguous high-confidence pairs
+        const autoCandidates = allPairs
+          .filter(p => p.score >= 0.76 && p.distinctiveMatches >= 1)
+          .sort((a, b) => b.score - a.score);
+
+        for (const cand of autoCandidates) {
+          if (matchedBankIds.has(cand.bankId)) continue;
+          if (!state.allowMultiMatch && matchedStudentIds.has(cand.studentId)) continue;
+          if (ambiguousBankIds.has(cand.bankId)) continue;
+          if (ambiguousStudentIds.has(cand.studentId)) continue;
+
+          state.matches.push({
+            bankId: cand.bankId,
+            studentId: cand.studentId,
+            type: 'auto',
+            score: cand.score
+          });
+          matchedBankIds.add(cand.bankId);
+          matchedStudentIds.add(cand.studentId);
+        }
+
+        refreshStatuses();
+        renderAll();
+      }
+
+      function refreshStatuses() {
+        const bankMatchMap = new Map();
+        const studentMatchMap = new Map();
+
+        for (const m of state.matches) {
+          if (!bankMatchMap.has(m.bankId)) bankMatchMap.set(m.bankId, []);
+          bankMatchMap.get(m.bankId).push(m);
+          if (!studentMatchMap.has(m.studentId)) studentMatchMap.set(m.studentId, []);
+          studentMatchMap.get(m.studentId).push(m);
+        }
+
+        for (const b of state.bankTxns) {
+          if (bankMatchMap.has(b.id)) {
+            b.status = 'matched';
+          } else if (b.suggestions.length > 0 && b.suggestions[0].score >= 0.50) {
+            b.status = 'uncertain';
+          } else {
+            b.status = 'unmatched';
+          }
+        }
+
+        for (const s of state.students) {
+          if (studentMatchMap.has(s.id)) {
+            s.status = 'matched';
+          } else if (s.suggestions.length > 0 && s.suggestions[0].score >= 0.50) {
+            s.status = 'uncertain';
+          } else {
+            s.status = 'unmatched';
+          }
+        }
+      }
+
+      /* =====================================================================
+         7. MATCH MUTATIONS
+         ===================================================================== */
+      function getBankById(id) {
+        return state.bankTxns.find(b => b.id === id);
+      }
+
+      function getStudentById(id) {
+        return state.students.find(s => s.id === id);
+      }
+
+      function confirmMatch(bankId, studentId, type = 'manual', score = 1.0) {
+        // Prevent duplicate exact link
+        const exists = state.matches.some(m => m.bankId === bankId && m.studentId === studentId);
+        if (exists) return;
+
+        if (!state.allowMultiMatch) {
+          // Enforce 1-to-1: remove previous links involving this bank transaction OR this student
+          state.matches = state.matches.filter(m => m.bankId !== bankId && m.studentId !== studentId);
+        }
+
+        state.matches.push({ bankId, studentId, type, score });
+        const b = getBankById(bankId);
+        const s = getStudentById(studentId);
+        if (b) b.manualPending = false;
+        if (s) s.manualPending = false;
+
+        refreshStatuses();
+        renderAll();
+        showToast(`Matched "${b?.senderName || bankId}" ↔ "${s?.name || studentId}"`, 'success');
+      }
+
+      function removeMatchesForBank(bankId) {
+        const prev = state.matches.length;
+        state.matches = state.matches.filter(m => m.bankId !== bankId);
+        if (state.matches.length !== prev) {
+          refreshStatuses();
+          renderAll();
+          showToast('Match removed. Records are now available for re-matching.', 'warning');
+        }
+      }
+
+      function removeMatchesForStudent(studentId) {
+        const prev = state.matches.length;
+        state.matches = state.matches.filter(m => m.studentId !== studentId);
+        if (state.matches.length !== prev) {
+          refreshStatuses();
+          renderAll();
+          showToast('Match removed. Records are now available for re-matching.', 'warning');
+        }
+      }
+
+      function removeSpecificMatch(bankId, studentId) {
+        state.matches = state.matches.filter(m => !(m.bankId === bankId && m.studentId === studentId));
+        refreshStatuses();
+        renderAll();
+        showToast('Match unlinked.', 'warning');
+      }
+
+      /* =====================================================================
+         8. RENDERING
+         ===================================================================== */
+      function renderAll() {
+        renderSummary();
+        renderMappingBars();
+        renderBankTable();
+        renderStudentTable();
+        renderPairBar();
+        updateActionButtons();
+      }
+
+      function updateActionButtons() {
+        const hasBoth = state.bankTxns.length > 0 && state.students.length > 0;
+        document.getElementById('btnRunAutoMatch').disabled = !hasBoth;
+        document.getElementById('btnExport').disabled = state.bankTxns.length === 0 && state.students.length === 0;
+      }
+
+      function renderSummary() {
+        const totalBank = state.bankTxns.length;
+        const totalStudents = state.students.length;
+        const matchedBankIds = new Set(state.matches.map(m => m.bankId));
+        const matchedBankCount = matchedBankIds.size;
+        const unmatchedBank = totalBank - matchedBankCount;
+        const uncertainBank = state.bankTxns.filter(b => b.status === 'uncertain').length;
+
+        const matchedStudentIds = new Set(state.matches.map(m => m.studentId));
+        const unmatchedStudents = totalStudents - matchedStudentIds.size;
+        const uncertainStudents = state.students.filter(s => s.status === 'uncertain').length;
+
+        const totalBankAmount = state.bankTxns.reduce((sum, b) => sum + (b.amount || 0), 0);
+        let matchedAmount = 0;
+        for (const id of matchedBankIds) {
+          const b = getBankById(id);
+          if (b) matchedAmount += b.amount || 0;
+        }
+
+        document.getElementById('statBankTotal').textContent = totalBank;
+        document.getElementById('statBankSub').textContent =
+          (state.bankRaw ? state.bankRaw.rows.length : 0) + ' CSV rows grouped';
+        document.getElementById('statStudentTotal').textContent = totalStudents;
+        document.getElementById('statMatchedCount').textContent = matchedBankCount;
+        document.getElementById('statMatchedPct').textContent =
+          totalBank > 0 ? Math.round((matchedBankCount / totalBank) * 100) + '% of bank txns' : '0% of bank txns';
+        document.getElementById('statUnmatchedBank').textContent = unmatchedBank;
+        document.getElementById('statUncertainBank').textContent = uncertainBank + ' need review';
+        document.getElementById('statUnmatchedStudents').textContent = unmatchedStudents;
+        document.getElementById('statUncertainStudents').textContent = uncertainStudents + ' need review';
+        document.getElementById('statMatchedAmount').textContent = formatRM(matchedAmount);
+        document.getElementById('statTotalBankAmount').textContent = 'of ' + formatRM(totalBankAmount) + ' total';
+      }
+
+      function renderMappingBars() {
+        const bBar = document.getElementById('bankMappingBar');
+        const bBtn = document.getElementById('btnEditBankMapping');
+        if (state.bankRaw && state.bankMapping) {
+          const h = state.bankRaw.headers;
+          const chip = (label, idx) =>
+            `<span class="col-chip">${label}: <strong>${idx !== -1 ? escapeHtml(h[idx]) : '—'}</strong></span>`;
+          bBar.innerHTML =
+            chip('Date', state.bankMapping.date) +
+            chip('Type', state.bankMapping.type) +
+            chip('Reference', state.bankMapping.reference) +
+            chip('Description', state.bankMapping.description) +
+            chip('Amount', state.bankMapping.amount);
+          bBar.classList.add('visible');
+          bBtn.style.display = 'inline-flex';
+        } else {
+          bBar.classList.remove('visible');
+          bBar.innerHTML = '';
+          bBtn.style.display = 'none';
+        }
+
+        const sBar = document.getElementById('studentMappingBar');
+        const sBtn = document.getElementById('btnEditStudentMapping');
+        if (state.studentRaw && state.studentMapping) {
+          const h = state.studentRaw.headers;
+          const chip = (label, idx) =>
+            `<span class="col-chip">${label}: <strong>${idx !== -1 ? escapeHtml(h[idx]) : '—'}</strong></span>`;
+          sBar.innerHTML =
+            chip('Name', state.studentMapping.name) +
+            chip('Matrik', state.studentMapping.matrik) +
+            chip('Phone', state.studentMapping.phone);
+          sBar.classList.add('visible');
+          sBtn.style.display = 'inline-flex';
+        } else {
+          sBar.classList.remove('visible');
+          sBar.innerHTML = '';
+          sBtn.style.display = 'none';
+        }
+      }
+
+      function renderBankTable() {
+        const tbody = document.getElementById('bankTableBody');
+        if (state.bankTxns.length === 0) {
+          document.getElementById('bankShowingCount').textContent = '0';
+          tbody.innerHTML = `
+            <tr><td colspan="6">
+              <div class="empty-state">
+                <strong>No bank statement loaded yet</strong>
+                Upload a bank statement CSV above, or click <em>Load Sample Data</em> to try the matcher right away.
+              </div>
+            </td></tr>`;
+          return;
+        }
+
+        const q = state.bankSearch.toLowerCase().trim();
+        const filtered = state.bankTxns.filter(b => {
+          if (state.bankFilter !== 'all' && b.status !== state.bankFilter) return false;
+          if (!q) return true;
+          const hay = `${b.date} ${b.senderName} ${b.reference} ${b.amount}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        document.getElementById('bankShowingCount').textContent =
+          filtered.length === state.bankTxns.length
+            ? String(filtered.length)
+            : `${filtered.length} / ${state.bankTxns.length}`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">No bank transactions match your current filter.</div></td></tr>`;
+          return;
+        }
+
+        const rowsHtml = filtered.map(b => {
+          const idxNum = b.id.slice(1);
+          const myMatches = state.matches.filter(m => m.bankId === b.id);
+          const isMatched = myMatches.length > 0;
+          const isChecked = isMatched || b.manualPending;
+
+          let trClass = '';
+          if (isMatched) trClass = 'row-matched';
+          else if (b.manualPending) trClass = 'row-selected-unmatched';
+          else if (b.status === 'uncertain') trClass = 'row-uncertain';
+
+          // Name cell (inline edit or display)
+          let nameHtml = '';
+          if (state.editingBankId === b.id) {
+            nameHtml = `
+              <div class="inline-edit-wrap">
+                <input type="text" class="inline-edit-input" data-edit-input="${b.id}" value="${escapeHtml(b.senderName)}" />
+                <button class="btn btn-primary btn-xs" data-action="save-edit" data-id="${b.id}">Save</button>
+                <button class="btn btn-xs" data-action="cancel-edit">✕</button>
+              </div>`;
+          } else {
+            const label = b.senderName
+              ? escapeHtml(b.senderName)
+              : '<span style="color:#94a3b8;font-style:italic;">No name detected</span>';
+            nameHtml = `
+              <div class="name-display">
+                <span>${label}${b.rawRowsCount > 1 ? `<span class="multirow-tag" title="Combined from ${b.rawRowsCount} CSV rows">${b.rawRowsCount} rows</span>` : ''}</span>
+                <button class="name-edit-btn" title="Edit extracted sender name" data-action="edit-name" data-id="${b.id}">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>
+                </button>
+              </div>`;
+          }
+
+          // Meta / Status line
+          let metaHtml = '';
+          if (isMatched) {
+            const partnerNames = myMatches.map(m => {
+              const s = getStudentById(m.studentId);
+              return s ? escapeHtml(s.name) : m.studentId;
+            }).join(', ');
+            metaHtml = `
+              <div class="row-meta">
+                <span class="status-badge matched">✓ Matched</span>
+                <span class="match-partner-text">→ ${partnerNames}</span>
+                <button class="btn btn-danger-ghost btn-xs" data-action="unlink-bank" data-id="${b.id}" title="Remove match">Unlink</button>
+                ${state.allowMultiMatch ? `<button class="btn btn-xs" data-action="open-match-bank" data-id="${b.id}">+ Link</button>` : ''}
+              </div>`;
+          } else if (b.status === 'uncertain' && b.suggestions.length > 0) {
+            const top = b.suggestions[0];
+            const topStu = getStudentById(top.studentId);
+            const pct = Math.round(top.score * 100);
+            const isAmbig = b.suggestions.length >= 2 && (top.score - b.suggestions[1].score) <= 0.14 && b.suggestions[1].score >= 0.60;
+            metaHtml = `
+              <div class="row-meta">
+                <span class="status-badge uncertain">${isAmbig ? '⚠ Multiple matches' : '⚠ Uncertain'}</span>
+                <span class="suggest-text">Maybe: ${escapeHtml(topStu?.name || '')} (${pct}%)</span>
+                <button class="btn btn-success btn-xs" data-action="quick-confirm" data-bank="${b.id}" data-student="${top.studentId}" data-score="${top.score}">Confirm</button>
+                <button class="btn btn-xs" data-action="open-match-bank" data-id="${b.id}">Review (${b.suggestions.length})</button>
+              </div>`;
+          } else {
+            metaHtml = `
+              <div class="row-meta">
+                <span class="status-badge unmatched">Unmatched</span>
+                <button class="btn btn-xs" data-action="open-match-bank" data-id="${b.id}">Match…</button>
+              </div>`;
+          }
+
+          return `
+            <tr class="${trClass}" data-bank-row="${b.id}">
+              <td class="cb-cell">
+                <input type="checkbox" data-cb-bank="${b.id}" ${isChecked ? 'checked' : ''} aria-label="Select bank transaction ${idxNum}" />
+              </td>
+              <td class="num-cell">${idxNum}</td>
+              <td class="date-cell">${escapeHtml(b.date)}</td>
+              <td>${nameHtml}${metaHtml}</td>
+              <td class="amount-cell">${b.hasAmount ? formatRM(b.amount) : '<span style="color:#94a3b8;">—</span>'}</td>
+              <td class="ref-cell">${escapeHtml(b.reference || '—')}</td>
+            </tr>`;
+        }).join('');
+
+        tbody.innerHTML = rowsHtml;
+
+        if (state.editingBankId) {
+          const inp = tbody.querySelector(`[data-edit-input="${state.editingBankId}"]`);
+          if (inp) {
+            inp.focus();
+            inp.select();
+          }
+        }
+      }
+
+      function renderStudentTable() {
+        const tbody = document.getElementById('studentTableBody');
+        if (state.students.length === 0) {
+          document.getElementById('studentShowingCount').textContent = '0';
+          tbody.innerHTML = `
+            <tr><td colspan="5">
+              <div class="empty-state">
+                <strong>No student submissions loaded yet</strong>
+                Upload a student submission CSV above, or click <em>Load Sample Data</em> to see how matching works.
+              </div>
+            </td></tr>`;
+          return;
+        }
+
+        const q = state.studentSearch.toLowerCase().trim();
+        const filtered = state.students.filter(s => {
+          if (state.studentFilter !== 'all' && s.status !== state.studentFilter) return false;
+          if (!q) return true;
+          const hay = `${s.name} ${s.matrik} ${s.phone}`.toLowerCase();
+          return hay.includes(q);
+        });
+
+        document.getElementById('studentShowingCount').textContent =
+          filtered.length === state.students.length
+            ? String(filtered.length)
+            : `${filtered.length} / ${state.students.length}`;
+
+        if (filtered.length === 0) {
+          tbody.innerHTML = `<tr><td colspan="5"><div class="empty-state">No students match your current filter.</div></td></tr>`;
+          return;
+        }
+
+        const rowsHtml = filtered.map(s => {
+          const idxNum = s.id.slice(1);
+          const myMatches = state.matches.filter(m => m.studentId === s.id);
+          const isMatched = myMatches.length > 0;
+          const isChecked = isMatched || s.manualPending;
+
+          let trClass = '';
+          if (isMatched) trClass = 'row-matched';
+          else if (s.manualPending) trClass = 'row-selected-unmatched';
+          else if (s.status === 'uncertain') trClass = 'row-uncertain';
+
+          let metaHtml = '';
+          if (isMatched) {
+            const txInfo = myMatches.map(m => {
+              const b = getBankById(m.bankId);
+              return b ? `#${b.id.slice(1)} (${formatRM(b.amount)})` : m.bankId;
+            }).join(', ');
+            metaHtml = `
+              <div class="row-meta">
+                <span class="status-badge matched">✓ Matched</span>
+                <span class="match-partner-text">← Txn ${escapeHtml(txInfo)}</span>
+                <button class="btn btn-danger-ghost btn-xs" data-action="unlink-student" data-id="${s.id}" title="Remove match">Unlink</button>
+              </div>`;
+          } else if (s.status === 'uncertain' && s.suggestions.length > 0) {
+            const top = s.suggestions[0];
+            const topBank = getBankById(top.bankId);
+            const pct = Math.round(top.score * 100);
+            metaHtml = `
+              <div class="row-meta">
+                <span class="status-badge uncertain">⚠ Uncertain</span>
+                <span class="suggest-text">Maybe: ${escapeHtml(topBank?.senderName || '')} (${pct}%)</span>
+                <button class="btn btn-xs" data-action="open-match-student" data-id="${s.id}">Review</button>
+              </div>`;
+          } else {
+            metaHtml = `
+              <div class="row-meta">
+                <span class="status-badge unmatched">Unmatched</span>
+                <button class="btn btn-xs" data-action="open-match-student" data-id="${s.id}">Match…</button>
+              </div>`;
+          }
+
+          return `
+            <tr class="${trClass}" data-student-row="${s.id}">
+              <td class="cb-cell">
+                <input type="checkbox" data-cb-student="${s.id}" ${isChecked ? 'checked' : ''} aria-label="Select student ${idxNum}" />
+              </td>
+              <td class="num-cell">${idxNum}</td>
+              <td>
+                <div class="name-display"><span>${escapeHtml(s.name)}</span></div>
+                ${metaHtml}
+              </td>
+              <td class="date-cell">${escapeHtml(s.matrik || '—')}</td>
+              <td class="date-cell">${escapeHtml(s.phone || '—')}</td>
+            </tr>`;
+        }).join('');
+
+        tbody.innerHTML = rowsHtml;
+      }
+
+      function renderPairBar() {
+        const pBank = state.bankTxns.filter(b => b.manualPending);
+        const pStu = state.students.filter(s => s.manualPending);
+        const bar = document.getElementById('pairBar');
+        const info = document.getElementById('pairBarInfo');
+        const btn = document.getElementById('btnPairSelected');
+
+        if (pBank.length === 0 && pStu.length === 0) {
+          bar.classList.remove('visible');
+          return;
+        }
+        bar.classList.add('visible');
+
+        const canPair = pBank.length === 1 && pStu.length >= 1 && (state.allowMultiMatch || pStu.length === 1);
+        btn.disabled = !canPair;
+
+        if (canPair) {
+          const b = pBank[0];
+          const sNames = pStu.map(s => s.name).join(', ');
+          info.innerHTML = `Ready to match <strong>${escapeHtml(b.senderName || 'Txn #' + b.id.slice(1))}</strong> ↔ <strong>${escapeHtml(sNames)}</strong>`;
+        } else {
+          info.innerHTML = `Selected: <strong>${pBank.length} bank</strong> · <strong>${pStu.length} student</strong> — select 1 bank &amp; 1 student to link.`;
+        }
+      }
+
+      /* =====================================================================
+         9. MODALS — MANUAL MATCH & COLUMN MAPPING
+         ===================================================================== */
+      function openMatchModal(kind, id) {
+        state.modalContext = { kind, id };
+        document.getElementById('matchModalSearch').value = '';
+        renderMatchModal();
+        document.getElementById('matchModalBackdrop').classList.add('open');
+        setTimeout(() => document.getElementById('matchModalSearch').focus(), 40);
+      }
+
+      function closeMatchModal() {
+        document.getElementById('matchModalBackdrop').classList.remove('open');
+        state.modalContext = null;
+      }
+
+      function renderMatchModal() {
+        const ctx = state.modalContext;
+        if (!ctx) return;
+
+        const titleEl = document.getElementById('matchModalTitle');
+        const subEl = document.getElementById('matchModalSubtitle');
+        const sourceEl = document.getElementById('matchModalSource');
+        const listEl = document.getElementById('matchModalList');
+        const query = document.getElementById('matchModalSearch').value.toLowerCase().trim();
+
+        if (ctx.kind === 'bank') {
+          const b = getBankById(ctx.id);
+          if (!b) return;
+          titleEl.textContent = `Match Bank Transaction #${b.id.slice(1)}`;
+          subEl.textContent = 'Select the student who made this payment.';
+          sourceEl.innerHTML = `
+            <div><strong>${escapeHtml(b.senderName || 'No name detected')}</strong> · <strong>${formatRM(b.amount)}</strong> · ${escapeHtml(b.date)}</div>
+            <div style="color:#64748b;margin-top:2px;">Ref: ${escapeHtml(b.reference || '—')} (${b.rawRowsCount} CSV row${b.rawRowsCount > 1 ? 's' : ''})</div>
+            <div class="raw-details">${escapeHtml(b.rawText)}</div>`;
+
+          const candidates = state.students.map(s => {
+            const cmp = compareNames(b.senderName, s.name);
+            const linkedTo = state.matches.filter(m => m.studentId === s.id);
+            const isLinkedHere = linkedTo.some(m => m.bankId === b.id);
+            return { s, cmp, linkedTo, isLinkedHere };
+          }).filter(c => {
+            if (!query) return true;
+            return `${c.s.name} ${c.s.matrik} ${c.s.phone}`.toLowerCase().includes(query);
+          }).sort((a, b2) => {
+            if (a.isLinkedHere !== b2.isLinkedHere) return a.isLinkedHere ? -1 : 1;
+            return b2.cmp.score - a.cmp.score;
+          });
+
+          if (candidates.length === 0) {
+            listEl.innerHTML = `<div class="empty-state">No students match your search.</div>`;
+            return;
+          }
+
+          listEl.innerHTML = candidates.map(({ s, cmp, linkedTo, isLinkedHere }) => {
+            const pct = Math.round(cmp.score * 100);
+            const scoreClass = pct >= 76 ? 'score-high' : pct >= 48 ? 'score-med' : 'score-low';
+            const otherLinkNote = !isLinkedHere && linkedTo.length > 0
+              ? `<span style="color:#b45309;font-weight:600;"> · Already matched to Txn #${linkedTo[0].bankId.slice(1)}</span>`
+              : '';
+            const tokenNote = cmp.matchedTokens.length > 0
+              ? `<span style="color:#0f766e;"> · Matched: ${escapeHtml(cmp.matchedTokens.join(', '))}</span>`
+              : '';
+            return `
+              <div class="candidate-item ${isLinkedHere ? 'is-current-match' : ''}">
+                <div class="candidate-info">
+                  <div class="candidate-name">
+                    ${escapeHtml(s.name)}
+                    <span class="score-chip ${scoreClass}">${pct}%</span>
+                  </div>
+                  <div class="candidate-sub">
+                    Matrik: ${escapeHtml(s.matrik || '—')} · Phone: ${escapeHtml(s.phone || '—')}${tokenNote}${otherLinkNote}
+                  </div>
+                </div>
+                ${isLinkedHere
+                  ? `<button class="btn btn-danger-ghost btn-sm" data-modal-unlink="${b.id}|${s.id}">Unlink</button>`
+                  : `<button class="btn btn-success btn-sm" data-modal-confirm="${b.id}|${s.id}|${cmp.score}">Match</button>`}
+              </div>`;
+          }).join('');
+        } else {
+          const s = getStudentById(ctx.id);
+          if (!s) return;
+          titleEl.textContent = `Match Student #${s.id.slice(1)}`;
+          subEl.textContent = 'Select the bank transaction corresponding to this student.';
+          sourceEl.innerHTML = `
+            <div><strong>${escapeHtml(s.name)}</strong></div>
+            <div style="color:#64748b;margin-top:2px;">Matrik: ${escapeHtml(s.matrik || '—')} · Phone: ${escapeHtml(s.phone || '—')}</div>`;
+
+          const candidates = state.bankTxns.map(b => {
+            const cmp = compareNames(b.senderName, s.name);
+            const linkedTo = state.matches.filter(m => m.bankId === b.id);
+            const isLinkedHere = linkedTo.some(m => m.studentId === s.id);
+            return { b, cmp, linkedTo, isLinkedHere };
+          }).filter(c => {
+            if (!query) return true;
+            return `${c.b.senderName} ${c.b.date} ${c.b.reference} ${c.b.amount}`.toLowerCase().includes(query);
+          }).sort((a, b2) => {
+            if (a.isLinkedHere !== b2.isLinkedHere) return a.isLinkedHere ? -1 : 1;
+            return b2.cmp.score - a.cmp.score;
+          });
+
+          if (candidates.length === 0) {
+            listEl.innerHTML = `<div class="empty-state">No bank transactions match your search.</div>`;
+            return;
+          }
+
+          listEl.innerHTML = candidates.map(({ b, cmp, linkedTo, isLinkedHere }) => {
+            const pct = Math.round(cmp.score * 100);
+            const scoreClass = pct >= 76 ? 'score-high' : pct >= 48 ? 'score-med' : 'score-low';
+            const otherLinkNote = !isLinkedHere && linkedTo.length > 0
+              ? `<span style="color:#b45309;font-weight:600;"> · Already matched</span>`
+              : '';
+            return `
+              <div class="candidate-item ${isLinkedHere ? 'is-current-match' : ''}">
+                <div class="candidate-info">
+                  <div class="candidate-name">
+                    ${escapeHtml(b.senderName || 'No name detected')}
+                    <span class="score-chip ${scoreClass}">${pct}%</span>
+                  </div>
+                  <div class="candidate-sub">
+                    #${b.id.slice(1)} · ${escapeHtml(b.date)} · <strong>${formatRM(b.amount)}</strong> · Ref: ${escapeHtml(b.reference || '—')}${otherLinkNote}
+                  </div>
+                </div>
+                ${isLinkedHere
+                  ? `<button class="btn btn-danger-ghost btn-sm" data-modal-unlink="${b.id}|${s.id}">Unlink</button>`
+                  : `<button class="btn btn-success btn-sm" data-modal-confirm="${b.id}|${s.id}|${cmp.score}">Match</button>`}
+              </div>`;
+          }).join('');
+        }
+      }
+
+      function openMappingModal(kind) {
+        state.mappingModalKind = kind;
+        const fieldsEl = document.getElementById('mappingModalFields');
+        const raw = kind === 'bank' ? state.bankRaw : state.studentRaw;
+        const mapping = kind === 'bank' ? state.bankMapping : state.studentMapping;
+        if (!raw || !mapping) return;
+
+        document.getElementById('mappingModalTitle').textContent =
+          kind === 'bank' ? 'Bank Statement Column Mapping' : 'Student Submission Column Mapping';
+
+        const makeSelect = (key, label, currentIdx) => {
+          const opts = [`<option value="-1">— Not mapped —</option>`]
+            .concat(raw.headers.map((h, i) =>
+              `<option value="${i}" ${i === currentIdx ? 'selected' : ''}>${escapeHtml(h)}</option>`
+            )).join('');
+          return `<div class="map-field"><label>${label}</label><select data-map-key="${key}">${opts}</select></div>`;
+        };
+
+        if (kind === 'bank') {
+          fieldsEl.innerHTML =
+            makeSelect('date', 'Date Column (required)', mapping.date) +
+            makeSelect('amount', 'Amount (RM) Column', mapping.amount) +
+            makeSelect('type', 'Transaction Type Column', mapping.type) +
+            makeSelect('reference', 'Reference Column', mapping.reference) +
+            makeSelect('description', 'Description Column', mapping.description) +
+            makeSelect('details', 'Details Column (optional)', mapping.details);
+        } else {
+          fieldsEl.innerHTML =
+            makeSelect('name', 'Student Name Column (required)', mapping.name) +
+            makeSelect('matrik', 'Matrik Number Column', mapping.matrik) +
+            makeSelect('phone', 'Phone Column', mapping.phone);
+        }
+
+        document.getElementById('mappingModalBackdrop').classList.add('open');
+      }
+
+      function closeMappingModal() {
+        document.getElementById('mappingModalBackdrop').classList.remove('open');
+        state.mappingModalKind = null;
+      }
+
+      /* =====================================================================
+         10. FILE UPLOAD HANDLERS & SAMPLE DATA
+         ===================================================================== */
+      function processBankCSV(text, filename) {
+        const parsed = parseCSV(text);
+        if (parsed.headers.length === 0 || parsed.rows.length === 0) {
+          showToast('The bank statement CSV appears empty.', 'warning');
+          return;
+        }
+        state.bankRaw = { ...parsed, filename };
+        state.bankMapping = detectBankMapping(parsed.headers);
+
+        if (state.bankMapping.date === -1) {
+          showToast('Could not auto-detect a "Date" column. Please select it manually.', 'warning');
+          openMappingModal('bank');
+          return;
+        }
+
+        state.bankTxns = buildBankTransactions(state.bankRaw, state.bankMapping);
+        document.getElementById('bankUploadBadge').textContent = `${state.bankTxns.length} transactions`;
+        document.getElementById('bankUploadBadge').classList.add('loaded');
+        document.getElementById('bankFileLabel').textContent = filename;
+        document.getElementById('bankFileHint').textContent = `${parsed.rows.length} CSV rows → ${state.bankTxns.length} grouped transactions`;
+
+        computeSuggestionsAndAutoMatch(false);
+        showToast(`Loaded ${state.bankTxns.length} bank transactions from ${filename}.`, 'success');
+      }
+
+      function processStudentCSV(text, filename) {
+        const parsed = parseCSV(text);
+        if (parsed.headers.length === 0 || parsed.rows.length === 0) {
+          showToast('The student submission CSV appears empty.', 'warning');
+          return;
+        }
+        state.studentRaw = { ...parsed, filename };
+        state.studentMapping = detectStudentMapping(parsed.headers);
+
+        if (state.studentMapping.name === -1) {
+          showToast('Could not auto-detect a "Name" column. Please select it manually.', 'warning');
+          openMappingModal('student');
+          return;
+        }
+
+        state.students = buildStudents(state.studentRaw, state.studentMapping);
+        document.getElementById('studentUploadBadge').textContent = `${state.students.length} students`;
+        document.getElementById('studentUploadBadge').classList.add('loaded');
+        document.getElementById('studentFileLabel').textContent = filename;
+        document.getElementById('studentFileHint').textContent = `${state.students.length} student submissions ready`;
+
+        computeSuggestionsAndAutoMatch(false);
+        showToast(`Loaded ${state.students.length} student submissions from ${filename}.`, 'success');
+      }
+
+      function readFile(file, callback) {
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = e => callback(String(e.target.result || ''), file.name);
+        reader.onerror = () => showToast('Failed to read file. Please try again.', 'warning');
+        reader.readAsText(file);
+      }
+
+      function loadSampleData() {
+        const sampleBankCSV = [
+          'Date,Status,Transaction Type,Reference,Description,Details,Amount (RM),Wallet Balance',
+          '02/03/2026,Successful,DUITNOW_RECEI,TXN260302881,Receive from Wallet,,50.00,1250.00',
+          ',,,REF-YURAN-01,NURSYAZWANIE BINTI MOHD,,,',
+          '03/03/2026,Successful,Receive from Wallet,DUITNOW_RECEI,AHMAD DANIAL BIN HAKIM,,50.00,1300.00',
+          '04/03/2026,Successful,DUITNOW_RECEI,20260304TNG19,Receive from Wallet,,100.00,1400.00',
+          ',,SITI NUR AISYAH BT ZULKIFLI,GROUP PAYMENT,,,,',
+          '05/03/2026,Successful,DUITNOW_RECEI,REF99812,MOHAMMAD HAFIZ BIN RAZAK,,50.00,1450.00',
+          '06/03/2026,Successful,Receive from Wallet,KAVITHA A/P SUBRAMANIAM,Yuran Program,,50.00,1500.00',
+          '07/03/2026,Successful,DUITNOW_RECEI,TXN260307011,MUHAMMAD ARIFF BIN OMAR,,50.00,1550.00',
+          '08/03/2026,Successful,DUITNOW_RECEI,TXN260308045,Receive from Wallet,,50.00,1600.00',
+          ',,,REF-88412,LIM WEI JIAN,,,',
+          '09/03/2026,Successful,DUITNOW_RECEI,TXN260309901,MOHD FARIS BIN AZMAN,,50.00,1650.00',
+          '10/03/2026,Successful,Receive from Wallet,DUITNOW_RECEI,UNKNOWN SENDER XYZ,,35.00,1685.00'
+        ].join('\n');
+
+        const sampleStudentCSV = [
+          'Timestamp,Name,Matrik Number,Phone,Faculty,T-Shirt Size',
+          '2026-03-01 10:12,NURSYAZWANIE MOHD HELMY,2024110123,012-3456789,FSKM,M',
+          '2026-03-01 11:05,Danial Hakim,2024110145,013-9876543,FSKM,L',
+          '2026-03-02 09:30,Siti Nur Aisyah Zulkifli,2024110188,017-2233445,FKE,S',
+          '2026-03-02 14:22,Muhammad Hafiz Razak,2024110201,019-5566778,FKM,L',
+          '2026-03-03 16:40,Kavitha Subramaniam,2024110234,016-1122334,FSKM,M',
+          '2026-03-04 08:15,Ariff Omar,2024110290,011-23456789,FKE,XL',
+          '2026-03-04 12:18,Muhammad Ariff bin Ismail,2024110302,018-4455667,FKE,M',
+          '2026-03-05 15:01,Lim Wei Jian,2024110315,012-9988776,FSKM,L',
+          '2026-03-06 17:45,Nurul Huda binti Karim,2024110350,014-6677889,FSKM,S'
+        ].join('\n');
+
+        processBankCSV(sampleBankCSV, 'sample_bank_statement.csv');
+        processStudentCSV(sampleStudentCSV, 'sample_student_submissions.csv');
+      }
+
+      /* =====================================================================
+         11. EXPORT RECONCILIATION CSV
+         ===================================================================== */
+      function csvEscape(val) {
+        const s = String(val == null ? '' : val);
+        if (/[",\n\r]/.test(s)) {
+          return '"' + s.replace(/"/g, '""') + '"';
+        }
+        return s;
+      }
+
+      function exportCSV() {
+        const lines = [];
+        lines.push([
+          'Status', 'Match Type', 'Bank No.', 'Transaction Date', 'Bank Sender Name',
+          'Amount (RM)', 'Reference', 'Student No.', 'Student Name', 'Matrik Number', 'Phone'
+        ].map(csvEscape).join(','));
+
+        const matchedBankIds = new Set();
+        const matchedStudentIds = new Set();
+
+        for (const m of state.matches) {
+          const b = getBankById(m.bankId);
+          const s = getStudentById(m.studentId);
+          if (!b || !s) continue;
+          matchedBankIds.add(b.id);
+          matchedStudentIds.add(s.id);
+          lines.push([
+            'MATCHED', m.type.toUpperCase(), b.id.slice(1), b.date, b.senderName,
+            b.amount.toFixed(2), b.reference, s.id.slice(1), s.name, s.matrik, s.phone
+          ].map(csvEscape).join(','));
+        }
+
+        for (const b of state.bankTxns) {
+          if (matchedBankIds.has(b.id)) continue;
+          lines.push([
+            b.status === 'uncertain' ? 'UNCERTAIN_BANK' : 'UNMATCHED_BANK', '',
+            b.id.slice(1), b.date, b.senderName, b.amount.toFixed(2), b.reference,
+            '', '', '', ''
+          ].map(csvEscape).join(','));
+        }
+
+        for (const s of state.students) {
+          if (matchedStudentIds.has(s.id)) continue;
+          lines.push([
+            s.status === 'uncertain' ? 'UNCERTAIN_STUDENT' : 'UNMATCHED_STUDENT', '',
+            '', '', '', '', '',
+            s.id.slice(1), s.name, s.matrik, s.phone
+          ].map(csvEscape).join(','));
+        }
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'reconciliation_report.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Exported reconciliation_report.csv', 'success');
+      }
+
+      /* =====================================================================
+         12. EVENT LISTENERS
+         ===================================================================== */
+      // File inputs
+      document.getElementById('bankFileInput').addEventListener('change', e => {
+        readFile(e.target.files[0], processBankCSV);
+        e.target.value = '';
+      });
+      document.getElementById('studentFileInput').addEventListener('change', e => {
+        readFile(e.target.files[0], processStudentCSV);
+        e.target.value = '';
+      });
+
+      // Drag and drop
+      function wireDropzone(id, handler) {
+        const dz = document.getElementById(id);
+        ['dragenter', 'dragover'].forEach(ev => {
+          dz.addEventListener(ev, e => {
+            e.preventDefault();
+            dz.classList.add('dragover');
+          });
+        });
+        ['dragleave', 'drop'].forEach(ev => {
+          dz.addEventListener(ev, e => {
+            e.preventDefault();
+            dz.classList.remove('dragover');
+          });
+        });
+        dz.addEventListener('drop', e => {
+          const file = e.dataTransfer.files[0];
+          if (file) readFile(file, handler);
+        });
+      }
+      wireDropzone('bankDropzone', processBankCSV);
+      wireDropzone('studentDropzone', processStudentCSV);
+
+      // Header buttons
+      document.getElementById('btnLoadSample').addEventListener('click', loadSampleData);
+      document.getElementById('btnRunAutoMatch').addEventListener('click', () => {
+        computeSuggestionsAndAutoMatch(false);
+        showToast('Auto-matching refreshed across all records.', 'success');
+      });
+      document.getElementById('btnExport').addEventListener('click', exportCSV);
+      document.getElementById('btnReset').addEventListener('click', () => {
+        state.bankRaw = null;
+        state.studentRaw = null;
+        state.bankMapping = null;
+        state.studentMapping = null;
+        state.bankTxns = [];
+        state.students = [];
+        state.matches = [];
+        state.editingBankId = null;
+        state.bankSearch = '';
+        state.studentSearch = '';
+        document.getElementById('bankSearch').value = '';
+        document.getElementById('studentSearch').value = '';
+        document.getElementById('bankUploadBadge').textContent = 'Not uploaded';
+        document.getElementById('bankUploadBadge').classList.remove('loaded');
+        document.getElementById('studentUploadBadge').textContent = 'Not uploaded';
+        document.getElementById('studentUploadBadge').classList.remove('loaded');
+        document.getElementById('bankFileLabel').textContent = 'Click or drag & drop Bank Statement CSV';
+        document.getElementById('bankFileHint').textContent = 'Groups multi-row transactions by Date · Extracts CAPITAL names';
+        document.getElementById('studentFileLabel').textContent = 'Click or drag & drop Student Submission CSV';
+        document.getElementById('studentFileHint').textContent = 'Auto-detects Name, Matrik Number & Phone columns';
+        renderAll();
+        showToast('Workspace reset.');
+      });
+
+      // Allow 1-to-many toggle
+      document.getElementById('chkAllowMulti').addEventListener('change', e => {
+        state.allowMultiMatch = e.target.checked;
+        renderPairBar();
+        renderBankTable();
+        showToast(state.allowMultiMatch
+          ? '1-to-many matching enabled: one bank transaction can now link to multiple students.'
+          : '1-to-1 matching enforced.');
+      });
+
+      // Layout toggle
+      document.getElementById('btnToggleLayout').addEventListener('click', e => {
+        state.stackedLayout = !state.stackedLayout;
+        document.getElementById('tablesGrid').classList.toggle('stacked', state.stackedLayout);
+        e.target.textContent = state.stackedLayout ? 'Layout: Stacked' : 'Layout: Side-by-Side';
+      });
+
+      // Search inputs
+      document.getElementById('bankSearch').addEventListener('input', e => {
+        state.bankSearch = e.target.value;
+        renderBankTable();
+      });
+      document.getElementById('studentSearch').addEventListener('input', e => {
+        state.studentSearch = e.target.value;
+        renderStudentTable();
+      });
+
+      // Filter pills
+      document.getElementById('bankFilterPills').addEventListener('click', e => {
+        const pill = e.target.closest('.filter-pill');
+        if (!pill) return;
+        document.querySelectorAll('#bankFilterPills .filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.bankFilter = pill.dataset.filter;
+        renderBankTable();
+      });
+      document.getElementById('studentFilterPills').addEventListener('click', e => {
+        const pill = e.target.closest('.filter-pill');
+        if (!pill) return;
+        document.querySelectorAll('#studentFilterPills .filter-pill').forEach(p => p.classList.remove('active'));
+        pill.classList.add('active');
+        state.studentFilter = pill.dataset.filter;
+        renderStudentTable();
+      });
+
+      // Pair bar actions
+      document.getElementById('btnPairSelected').addEventListener('click', () => {
+        const pBank = state.bankTxns.filter(b => b.manualPending);
+        const pStu = state.students.filter(s => s.manualPending);
+        if (pBank.length !== 1 || pStu.length === 0) return;
+        const b = pBank[0];
+        for (const s of pStu) {
+          const cmp = compareNames(b.senderName, s.name);
+          confirmMatch(b.id, s.id, 'manual', cmp.score);
+        }
+      });
+
+      document.getElementById('btnClearPending').addEventListener('click', () => {
+        state.bankTxns.forEach(b => b.manualPending = false);
+        state.students.forEach(s => s.manualPending = false);
+        renderAll();
+      });
+
+      // Bank table delegated events
+      const bankTbody = document.getElementById('bankTableBody');
+      bankTbody.addEventListener('change', e => {
+        const cb = e.target.closest('[data-cb-bank]');
+        if (!cb) return;
+        const id = cb.dataset.cbBank;
+        const b = getBankById(id);
+        if (!b) return;
+        const isMatched = state.matches.some(m => m.bankId === id);
+
+        if (!cb.checked && isMatched) {
+          // Unticking a matched row removes the match & green highlight from BOTH rows
+          removeMatchesForBank(id);
+        } else if (!cb.checked) {
+          b.manualPending = false;
+          renderAll();
+        } else if (cb.checked && !isMatched) {
+          // Clear other pending bank rows if 1-to-1
+          state.bankTxns.forEach(x => { if (x.id !== id) x.manualPending = false; });
+          b.manualPending = true;
+          renderAll();
+        }
+      });
+
+      bankTbody.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'edit-name') {
+          state.editingBankId = id;
+          renderBankTable();
+        } else if (action === 'cancel-edit') {
+          state.editingBankId = null;
+          renderBankTable();
+        } else if (action === 'save-edit') {
+          const inp = bankTbody.querySelector(`[data-edit-input="${id}"]`);
+          const b = getBankById(id);
+          if (b && inp) {
+            b.senderName = inp.value.trim();
+            b.editedName = true;
+            state.editingBankId = null;
+            computeSuggestionsAndAutoMatch(true);
+            showToast('Sender name updated & suggestions refreshed.', 'success');
+          }
+        } else if (action === 'unlink-bank') {
+          removeMatchesForBank(id);
+        } else if (action === 'quick-confirm') {
+          confirmMatch(btn.dataset.bank, btn.dataset.student, 'manual', parseFloat(btn.dataset.score) || 0.8);
+        } else if (action === 'open-match-bank') {
+          openMatchModal('bank', id);
+        }
+      });
+
+      bankTbody.addEventListener('keydown', e => {
+        const inp = e.target.closest('[data-edit-input]');
+        if (!inp) return;
+        if (e.key === 'Enter') {
+          const id = inp.dataset.editInput;
+          const b = getBankById(id);
+          if (b) {
+            b.senderName = inp.value.trim();
+            b.editedName = true;
+            state.editingBankId = null;
+            computeSuggestionsAndAutoMatch(true);
+            showToast('Sender name updated & suggestions refreshed.', 'success');
+          }
+        } else if (e.key === 'Escape') {
+          state.editingBankId = null;
+          renderBankTable();
+        }
+      });
+
+      // Paired hover highlight (Bank -> Student)
+      bankTbody.addEventListener('mouseover', e => {
+        const tr = e.target.closest('[data-bank-row]');
+        if (!tr) return;
+        const bId = tr.dataset.bankRow;
+        state.matches.filter(m => m.bankId === bId).forEach(m => {
+          const stRow = document.querySelector(`[data-student-row="${m.studentId}"]`);
+          if (stRow) stRow.classList.add('pair-hover');
+        });
+      });
+      bankTbody.addEventListener('mouseout', e => {
+        const tr = e.target.closest('[data-bank-row]');
+        if (!tr) return;
+        document.querySelectorAll('.pair-hover').forEach(el => el.classList.remove('pair-hover'));
+      });
+
+      // Student table delegated events
+      const studentTbody = document.getElementById('studentTableBody');
+      studentTbody.addEventListener('change', e => {
+        const cb = e.target.closest('[data-cb-student]');
+        if (!cb) return;
+        const id = cb.dataset.cbStudent;
+        const s = getStudentById(id);
+        if (!s) return;
+        const isMatched = state.matches.some(m => m.studentId === id);
+
+        if (!cb.checked && isMatched) {
+          removeMatchesForStudent(id);
+        } else if (!cb.checked) {
+          s.manualPending = false;
+          renderAll();
+        } else if (cb.checked && !isMatched) {
+          if (!state.allowMultiMatch) {
+            state.students.forEach(x => { if (x.id !== id) x.manualPending = false; });
+          }
+          s.manualPending = true;
+          renderAll();
+        }
+      });
+
+      studentTbody.addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const action = btn.dataset.action;
+        const id = btn.dataset.id;
+
+        if (action === 'unlink-student') {
+          removeMatchesForStudent(id);
+        } else if (action === 'open-match-student') {
+          openMatchModal('student', id);
+        }
+      });
+
+      // Paired hover highlight (Student -> Bank)
+      studentTbody.addEventListener('mouseover', e => {
+        const tr = e.target.closest('[data-student-row]');
+        if (!tr) return;
+        const sId = tr.dataset.studentRow;
+        state.matches.filter(m => m.studentId === sId).forEach(m => {
+          const bRow = document.querySelector(`[data-bank-row="${m.bankId}"]`);
+          if (bRow) bRow.classList.add('pair-hover');
+        });
+      });
+      studentTbody.addEventListener('mouseout', e => {
+        const tr = e.target.closest('[data-student-row]');
+        if (!tr) return;
+        document.querySelectorAll('.pair-hover').forEach(el => el.classList.remove('pair-hover'));
+      });
+
+      // Match modal events
+      document.getElementById('btnCloseMatchModal').addEventListener('click', closeMatchModal);
+      document.getElementById('matchModalBackdrop').addEventListener('click', e => {
+        if (e.target.id === 'matchModalBackdrop') closeMatchModal();
+      });
+      document.getElementById('matchModalSearch').addEventListener('input', renderMatchModal);
+      document.getElementById('matchModalList').addEventListener('click', e => {
+        const confirmBtn = e.target.closest('[data-modal-confirm]');
+        if (confirmBtn) {
+          const [bankId, studentId, score] = confirmBtn.dataset.modalConfirm.split('|');
+          confirmMatch(bankId, studentId, 'manual', parseFloat(score) || 1.0);
+          if (!state.allowMultiMatch) closeMatchModal();
+          else renderMatchModal();
+          return;
+        }
+        const unlinkBtn = e.target.closest('[data-modal-unlink]');
+        if (unlinkBtn) {
+          const [bankId, studentId] = unlinkBtn.dataset.modalUnlink.split('|');
+          removeSpecificMatch(bankId, studentId);
+          renderMatchModal();
+        }
+      });
+
+      // Mapping modal events
+      document.getElementById('btnEditBankMapping').addEventListener('click', () => openMappingModal('bank'));
+      document.getElementById('btnEditStudentMapping').addEventListener('click', () => openMappingModal('student'));
+      document.getElementById('btnCloseMappingModal').addEventListener('click', closeMappingModal);
+      document.getElementById('btnCancelMapping').addEventListener('click', closeMappingModal);
+      document.getElementById('mappingModalBackdrop').addEventListener('click', e => {
+        if (e.target.id === 'mappingModalBackdrop') closeMappingModal();
+      });
+      document.getElementById('btnApplyMapping').addEventListener('click', () => {
+        const kind = state.mappingModalKind;
+        const selects = document.querySelectorAll('#mappingModalFields [data-map-key]');
+        const newMap = {};
+        selects.forEach(sel => {
+          newMap[sel.dataset.mapKey] = parseInt(sel.value, 10);
+        });
+
+        if (kind === 'bank') {
+          if (newMap.date === -1) {
+            showToast('Please select a Date column for the bank statement.', 'warning');
+            return;
+          }
+          state.bankMapping = newMap;
+          state.bankTxns = buildBankTransactions(state.bankRaw, state.bankMapping);
+          document.getElementById('bankUploadBadge').textContent = `${state.bankTxns.length} transactions`;
+          document.getElementById('bankUploadBadge').classList.add('loaded');
+        } else if (kind === 'student') {
+          if (newMap.name === -1) {
+            showToast('Please select a Student Name column.', 'warning');
+            return;
+          }
+          state.studentMapping = newMap;
+          state.students = buildStudents(state.studentRaw, state.studentMapping);
+          document.getElementById('studentUploadBadge').textContent = `${state.students.length} students`;
+          document.getElementById('studentUploadBadge').classList.add('loaded');
+        }
+
+        closeMappingModal();
+        computeSuggestionsAndAutoMatch(false);
+        showToast('Column mapping updated and data re-parsed.', 'success');
+      });
+
+      // Global escape closes modals
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape') {
+          closeMatchModal();
+          closeMappingModal();
+        }
+      });
+
+      // Initial render
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
